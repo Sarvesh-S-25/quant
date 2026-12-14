@@ -108,6 +108,32 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 40px;border-top:1px solid
  #fullbar{bottom:auto;top:10px;left:auto;right:10px;transform:translateY(-80px)}#fullbar.on{transform:none}#fbStat{display:none}#fbSwap{font-size:0!important;padding:0 12px!important}#fbSwap::after{content:'⇄';font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+.sec-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 20px;margin:38px 0 14px}
+.sec-h h2{font:800 clamp(24px,2.6vw,34px)/1.08 Archivo,sans-serif;margin:0}
+.sec-h .eyebrow{margin:0 0 4px}.sec-h .note{color:var(--mute);margin:0;font-size:14px;max-width:52ch}
+.hywrap{display:grid;grid-template-columns:minmax(0,1fr) 350px;background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+#hy3d{position:relative;height:min(66vh,600px);min-height:440px;background:#0b0d11}
+#hy3d canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
+#hyLabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hl3{position:absolute;left:0;top:0;white-space:nowrap;font:600 12.5px var(--mono);padding:4px 9px;border-radius:8px;background:#05070bcc;border:1px solid #ffffff2a;color:var(--ink);opacity:0;transition:opacity .2s}
+.hl3.name{font:700 13px Inter,sans-serif;background:none;border:0;color:var(--mute)}
+.hl3.th{border-color:var(--cl);color:#cfe6ff}.hl3.bt{border-color:var(--ok)}.hl3.opt{border-color:var(--ok);color:#b9f5d2}
+.hl3.gr{font-size:13px;padding:6px 12px}.hl3.gr b{color:var(--acc)}
+.hyctl{position:absolute;left:14px;top:14px;display:flex;gap:6px;z-index:2}
+.hyctl button{min-height:38px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:#0b0d11d9;backdrop-filter:blur(8px);font-weight:600;font-size:13.5px}
+.hyctl button.pri{background:var(--ink);color:var(--bg)}
+.hyctl button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+#hyCap{padding:20px 20px 18px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:6px;overflow:auto}
+#hcStep{font-size:12.5px;font-weight:700;color:var(--acc);margin:0}
+#hcTitle{font:800 23px/1.12 Archivo,sans-serif;margin:0}
+#hcText{color:#c9ccd1;font-size:14.5px;margin:2px 0 0;min-height:7.5em}
+#hcDots{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:4px 0 6px}#hcDots i{height:4px;border-radius:2px;background:var(--line)}#hcDots i.on{background:var(--acc)}
+#hcVals{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;font-size:13px;margin:6px 0 0;padding-top:10px;border-top:1px solid var(--line)}
+#hcVals dt{color:var(--mute)}#hcVals dd{margin:0;text-align:right;font-family:var(--mono);font-size:12.5px;font-weight:600;border-radius:6px;padding:0 5px}
+#hcVals dd.chg{animation:chg 1.4s ease-out}
+@keyframes chg{0%{background:#4ad8ff55;color:#fff}100%{background:transparent}}
+@media(max-width:960px){.hywrap{grid-template-columns:1fr}#hyCap{border-left:0;border-top:1px solid var(--line)}#hy3d{height:62vh;min-height:360px}}
 </style>
 </head>
 <body>
@@ -126,6 +152,7 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 40px;border-top:1px solid
   </div>
  </header>
 
+ <div class="sec-h"><div><p class="eyebrow">1 · The two machines</p><h2>Purely classical, purely quantum</h2></div><p class="note">Each is a full 3D model. Click one to open it and explore its parts, from the CPU and GPU to the dilution fridge and the qubit chip.</p></div>
  <section class="loop" aria-label="Hybrid loop">
   <article class="sys" id="sysC">
    <div class="slot" data-sys="c" role="button" tabindex="0" aria-label="Expand the classical computer in 3D">
@@ -164,6 +191,18 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 40px;border-top:1px solid
   </article>
  </section>
 
+ 
+
+ <div class="sec-h"><div><p class="eyebrow">2 · The hybrid</p><h2>Both machines, one loop, one Max&#8209;Cut</h2></div><p class="note">The same run as above, in one scene. The camera follows each step, the graph shows the answers the qubits return, and the panel lists every number as it changes.</p></div>
+ <section class="hywrap" aria-label="Hybrid quantum-classical loop in 3D">
+  <div id="hy3d"><div id="hyLabels"></div>
+   <div class="hyctl"><button class="pri" id="hRun">▶ Run the loop</button><button id="hStep">Step</button><button id="hFollow" aria-pressed="true">Camera follows</button></div>
+  </div>
+  <aside id="hyCap" aria-live="polite">
+   <p id="hcStep">Ready</p><h3 id="hcTitle">Watch Max-Cut get solved</h3><div id="hcDots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+   <p id="hcText"></p><dl id="hcVals"></dl>
+  </aside>
+ </section>
  <ol class="steps" id="steps">
   <li data-who="c"><b>Propose</b> angles θ<i></i></li>
   <li data-who="w"><b>Send</b> θ to the QPU<i></i></li>
@@ -172,7 +211,7 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 40px;border-top:1px solid
   <li data-who="c"><b>Aggregate</b> ⟨C⟩ from counts<i></i></li>
   <li data-who="c"><b>Update</b> θ (optimizer)<i></i></li>
  </ol>
-
+ <div class="sec-h"><div><p class="eyebrow">3 · The numbers</p><h2>What each step computes</h2></div><p class="note">The problem, the circuit, the shot counts, the averaging and the angle update, live.</p></div>
  <section class="grid">
   <div class="pn">
    <p class="tag p">The problem</p><h3>Max-Cut on a graph</h3>
@@ -224,7 +263,7 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 40px;border-top:1px solid
     <label class="sl"><span>Step size<b id="oLrv"></b></span><input type="range" id="oLr" min=".05" max="1.5" step=".05" value=".6"></label>
     <label class="sl"><span>Readout error (NISQ noise)<b id="oNzv"></b></span><input type="range" id="oNz" min="0" max="15" step=".5" value="2"></label>
     <label class="sl"><span>Iterations<b id="oItv"></b></span><input type="range" id="oIt" min="10" max="120" step="5" value="40"></label>
-    <label class="sel">Animation<select id="oSp"><option value="1">Watch each step</option><option value="0.3">Fast</option><option value="0">Instant</option></select></label>
+    <label class="sel">Animation<select id="oSp"><option value="2.5" selected>Slow · read each step</option><option value="1">Watch</option><option value="0.3">Fast</option><option value="0">Instant</option></select></label>
     <label class="sel">Start angles<select id="oInit"><option value="poor">Poor guess (γ 0.2, β 0.6)</option><option value="rand">Random</option><option value="ramp">Linear ramp (good for p &gt; 1)</option></select></label>
    </div>
   </div>
@@ -358,7 +397,7 @@ function tick(now){
   if(S.running||S.stepping){
     if(sp===0||reduce){let n=0;const t0=performance.now();while((S.running||S.stepping)&&performance.now()-t0<12&&n<400){const t=nextTask(true);n++;if(!t){S.running=false;break}if(S.stepping&&t.ph==='update'){S.stepping=false}}S.cur=null;setPhase(-1);drawAll();packets(null,0);if(n)post({hybrid:{phase:'run',n:G.n,E:G.E,g:S.theta.g,b:S.theta.b}})}
     else{if(!S.cur){S.cur=nextTask();phaseT0=now;if(!S.cur){S.running=false;S.stepping=false;setPhase(-1)}}
-      if(S.cur){const d=DUR[S.cur.ph]*sp*(cfg().opt==='fd'?Math.max(.35,1/S.p):1),k=Math.min(1,(now-phaseT0)/d);
+      if(S.cur){const d=DUR[S.cur.ph]*sp*(cfg().opt==='fd'?Math.max(.35,1/S.p):1),k=Math.min(1,(now-phaseT0)/d);S.k=k;
         const li=$$('#steps li')[PH.indexOf(S.cur.ph)];if(li)li.querySelector('i').style.width=(k*100)+'%';
         packets(S.cur.ph,k);if(S.cur.ph==='run')drawCircuit(k);
         if(k>=1){const was=S.cur.ph;S.cur=null;if(S.stepping&&was==='update'){S.stepping=false;setPhase(-1);packets(null,0)}}}}
@@ -469,5 +508,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&open)collapse()});
 /* =============================== start =============================== */
 setGraph(5,PRESETS.house.E);requestAnimationFrame(tick);
 </script>
+<script>document.getElementById('hRun').onclick=()=>document.getElementById('bRun').click();document.getElementById('hStep').onclick=()=>document.getElementById('bStep').click();</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="hybrid3d.js"></script>
 </body>
 </html>
