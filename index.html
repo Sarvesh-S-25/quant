@@ -199,7 +199,7 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 40px;border-top:1px solid
 
   <div class="pn w6">
    <p class="tag c">On the CPU</p><h3>Aggregate, then update the angles</h3>
-   <div class="math" id="mx">Press Run or Step to start the loop.</div>
+   <p class="note" style="margin-top:10px">Last QPU call: turn the counts into one number</p><div class="math" id="mx">Press Run or Step to start the loop.</div><p class="note" style="margin-top:12px">Last optimizer update: move the angles uphill</p><div class="math" id="mu"><span class="m">// waiting for the first two QPU calls</span></div>
   </div>
 
   <div class="pn w6">
@@ -298,7 +298,7 @@ function initTheta(p,mode){if(S.startPt&&p===1)return {g:[S.startPt[0]],b:[S.sta
 const flat=t=>[...t.g,...t.b],unflat=(v,p)=>({g:v.slice(0,p),b:v.slice(p)});
 const fmt=(v,d=3)=>v.toFixed(d),fmtTh=t=>`γ=[${t.g.map(v=>fmt(v,2)).join(', ')}] β=[${t.b.map(v=>fmt(v,2)).join(', ')}]`;
 function resetRun(){S.running=false;S.it=0;S.calls=0;S.shotsTotal=0;S.hist=[];S.tasks=[];S.cur=null;S.last=null;S.best=-1;S.bestZ=0;S.finished=false;S.pend=null;
-  const c=cfg();S.theta=initTheta(c.p,c.init);S.p=c.p;S.mathTxt='Press <b>Run</b> or <b>Step</b> to start the loop.';
+  const c=cfg();S.theta=initTheta(c.p,c.init);S.p=c.p;S.mathTxt='Press <b>Run</b> or <b>Step</b> to start the loop.';$('#mx').innerHTML=S.mathTxt;$('#mu').innerHTML='<span class="m">// waiting for the first two QPU calls</span>';
   $('#done').className='';$('#done').textContent='';setPhase(-1);ui();drawAll()}
 
 /* ---------- planning one optimizer iteration as a queue of animated tasks ---------- */
@@ -329,7 +329,7 @@ function planIteration(){const c=cfg(),p=S.p,th=S.theta,v=flat(th),k=S.it,res=[]
 function finishIter(nv,est,se,head,gr,ak,v){const p=S.p;nv=nv.map((x,i)=>i<p?Math.max(0,Math.min(Math.PI,x)):Math.max(0,Math.min(Math.PI/2,x)));
   const old=unflat(v,p);S.theta=unflat(nv,p);S.it++;const exact=expC(probs(S.theta.g,S.theta.b));S.hist.push({est,se,exact,theta:S.theta});
   const names=[...Array(p)].map((_,l)=>'γ'+'₁₂₃'[l]).concat([...Array(p)].map((_,l)=>'β'+'₁₂₃'[l]));
-  setMath(head+`step  θ ← θ + a·slope,  a = ${fmt(ak)}\n`+names.map((nm,i)=>{const d=nv[i]-v[i];return `${nm}: ${fmt(v[i])} → <span class="${d>=0?'up':'dn'}">${fmt(nv[i])} ${d>=0?'▲':'▼'}</span>`}).join('\n')+`\n<span class="m">// exact ⟨C⟩ at new θ (hidden from the optimizer): ${fmt(exact)}</span>`);
+  setMath(head+`step  θ ← θ + a·slope,  a = ${fmt(ak)}\n`+names.map((nm,i)=>{const d=nv[i]-v[i];return `${nm}: ${fmt(v[i])} → <span class="${d>=0?'up':'dn'}">${fmt(nv[i])} ${d>=0?'▲':'▼'}</span>`}).join('\n')+`\n<span class="m">// exact ⟨C⟩ at new θ (hidden from the optimizer): ${fmt(exact)}</span>`,1);
   if(S.it>=cfg().iters)planFinal()}
 function planFinal(){const c=cfg(),shots=4096;
   S.tasks.push({ph:'propose',fn:()=>setMath(`<span class="m">// final readout: run the tuned circuit ${shots} times</span>\nθ* = ${fmtTh(S.theta)}`)});
@@ -352,7 +352,7 @@ function setPhase(i,t){$$('#steps li').forEach((li,k)=>{li.classList.toggle('on'
   $('#sysC').classList.toggle('on',i===0||i===4||i===5);$('#sysQ').classList.toggle('on',i===2);
   if(i>=0){post({hybrid:{phase:PH[i],n:G.n,E:G.E,g:(S.callTheta||S.theta).g,b:(S.callTheta||S.theta).b}})}
   ui();if(i===2||i===4||i===5)drawAll()}
-function setMath(h){S.mathTxt=h;$('#mx').innerHTML=h}
+function setMath(h,u){S.mathTxt=h;$(u?'#mu':'#mx').innerHTML=h}
 function tick(now){
   const sp=cfg().speed;
   if(S.running||S.stepping){
@@ -385,7 +385,7 @@ function drawGraph(){const c=$('#gv'),h=250,[x,w]=prep(c,h),z=S.it||S.last?showZ
     if(i===sel){x.strokeStyle=C.acc;x.lineWidth=3;x.beginPath();x.arc(a,b,22,0,7);x.stroke()}x.fillStyle=z==null||one?'#fff':'#0d1117';x.font='700 12px Inter';x.textAlign='center';x.fillText('q'+i,a,b+1)}
   x.font='12px Inter';x.textAlign='left';x.fillStyle=C.mute;x.fillText(z==null?'Run the loop to see a cut':`showing ${bits(z)} · cuts ${CZ[z]} of ${G.E.length}`,10,14);
   $('#gInfo').textContent=`${G.n} nodes · ${G.E.length} edges · best possible cut ${MAXC} (${OPT.length} of ${1<<G.n} colourings)`;$('#nNv').textContent=G.n}
-function drawCircuit(k=-1){const c=$('#cv'),n=G.n,p=S.p,rowH=Math.min(28,180/n),h=n*rowH+44,[x,w]=prep(c,h),th=S.callTheta||S.theta;
+function drawCircuit(k=-1){const c=$('#cv'),n=G.n,p=S.p,rowH=Math.min(46,250/n),h=n*rowH+44,[x,w]=prep(c,h),th=S.callTheta||S.theta;
   // greedy-pack edges into layers of disjoint pairs
   const layers=[];for(const e of G.E){let L=layers.find(l=>!l.some(f=>f.includes(e[0])||f.includes(e[1])));if(!L){L=[];layers.push(L)}L.push(e)}
   const cols=1+p*(layers.length+1)+1,x0=42,cw=(w-x0-14)/cols,Y=q=>22+q*rowH+rowH/2;
@@ -401,7 +401,7 @@ function drawCircuit(k=-1){const c=$('#cv'),n=G.n,p=S.p,rowH=Math.min(28,180/n),
 function drawHist(){const c=$('#hv'),h=230,[x,w]=prep(c,h);
   if(!S.last){x.fillStyle=C.mute;x.textAlign='center';x.fillText('No shots yet',w/2,h/2);$('#sN').textContent='0';$('#sE').textContent='–';$('#sP').textContent='–';return}
   const all=[...S.last.counts].sort((a,b)=>b[1]-a[1]),top=all.slice(0,14),mx=top[0][1],bw=(w-20)/top.length;
-  top.forEach(([z,k],i)=>{const bh=k/mx*(h-70),bx=10+i*bw;const r=CZ[z]/MAXC;x.fillStyle=CZ[z]===MAXC?C.ok:`hsl(212 ${30+r*60}% ${30+r*30}%)`;x.fillRect(bx+2,h-46-bh,bw-4,bh);
+  top.forEach(([z,k],i)=>{const bh=k/mx*(h-92),bx=10+i*bw;const r=CZ[z]/MAXC;x.fillStyle=CZ[z]===MAXC?C.ok:`hsl(212 ${30+r*60}% ${30+r*30}%)`;x.fillRect(bx+2,h-46-bh,bw-4,bh);
     x.fillStyle=C.ink;x.textAlign='center';x.font='600 11px Inter';x.fillText(k,bx+bw/2,h-54-bh);x.save();x.translate(bx+bw/2,h-24);x.font=`500 ${Math.min(11,bw*.36)}px JetBrains Mono,monospace`;x.fillStyle=C.mute;x.fillText(bits(z),0,0);x.fillStyle=CZ[z]===MAXC?C.ok:C.mute;x.fillText('cut '+CZ[z],0,14);x.restore()});
   x.fillStyle=C.mute;x.textAlign='left';x.font='12px Inter';x.fillText(`${all.length} different answers seen · top ${top.length} shown · green = best possible cut`,10,12);
   const hit=all.filter(([z])=>CZ[z]===MAXC).reduce((s,[,k])=>s+k,0);$('#sN').textContent=S.last.shots;
@@ -466,10 +466,6 @@ function collapse(then){if(!open)return;const k=open,slot=$(`.slot[data-sys=${k}
 $$('.slot').forEach(s=>{s.onclick=()=>expand(s.dataset.sys);s.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();expand(s.dataset.sys)}}});
 $('#fbBack').onclick=()=>collapse();$('#fbSwap').onclick=()=>expand(open==='c'?'q':'c');
 addEventListener('keydown',e=>{if(e.key==='Escape'&&open)collapse()});
-// pause the mini 3D scenes while they are scrolled out of view
-new IntersectionObserver(es=>{if(open)return;es.forEach(en=>{const k=en.target.dataset.sys;post({pause:!en.isIntersecting},k)})},{threshold:.05}).observe($('.slot[data-sys=c]'));
-new IntersectionObserver(es=>{if(open)return;es.forEach(en=>{const k=en.target.dataset.sys;post({pause:!en.isIntersecting},k)})},{threshold:.05}).observe($('.slot[data-sys=q]'));
-
 /* =============================== start =============================== */
 setGraph(5,PRESETS.house.E);requestAnimationFrame(tick);
 </script>
