@@ -150,7 +150,7 @@ function pin(el,p,show=true){if(!show){el.style.opacity=0;return}pv.copy(p).proj
   el.style.opacity=1;el.style.transform=`translate(-50%,-50%) translate(${(pv.x+1)/2*w}px,${(1-pv.y)/2*h}px)`}
 
 /* ---------------- camera that follows the step ---------------- */
-const VIEWS={over:[V(0,3.1,8.3),V(0,1.65,0)],c:[V(-1.5,2.75,5.9),V(-2.45,1.85,0)],q:[V(1.5,2.75,5.9),V(2.5,1.85,0)],g:[V(0,2.3,5.2),V(0,1.55,0)]};
+const VIEWS={over:[V(0,3.1,8.3),V(0,1.65,0)],c:[V(-1.1,3.0,6.9),V(-2.2,1.95,0)],q:[V(1.1,3.0,6.9),V(2.2,1.95,0)],g:[V(0,2.3,5.2),V(0,1.55,0)]};
 const PV={propose:'c',send:'over',run:'q',return:'over',aggregate:'c',update:'g'};
 cam.position.copy(VIEWS.over[0]);ctl.target.copy(VIEWS.over[1]);
 let follow=true,userT=-1e9;const fb=document.getElementById('hFollow');
@@ -171,7 +171,7 @@ function caption(ph){const c=cfg(),th=S.callTheta||S.theta,n=G.n,E=G.E.length,la
   if(ph==='aggregate'){const a=last&&last.agg,z=top[0]&&top[0][0];return ['Step 5 of 6 · on the CPU','Score each answer and average',a?`Each bitstring is scored by counting the edges it cuts, then the scores are averaged: ⟨C⟩ = ${f3(a.m)} ± ${f3(a.se)}. The most common answer, ${bits(z)}, cuts ${CZ[z]} of ${E} edges (the best possible is ${MAXC}).`:'Averaging the shots…']}
   if(ph==='update'){const h=S.hist[S.hist.length-1],p=thPrev||th,q=S.theta;return ['Step 6 of 6 · on the CPU','Move the angles uphill',`The two scores give a slope, and the optimizer steps uphill: γ ${p.g.map(f3).join(', ')} → ${q.g.map(f3).join(', ')}, β ${p.b.map(f3).join(', ')} → ${q.b.map(f3).join(', ')}.${h?` At the new angles the true expected cut is ${f2(h.exact)} of ${MAXC} (ratio ${f3(h.exact/MAXC)}).`:''} Then the loop repeats.`]}
   if(S.finished){const z=top[0]&&top[0][0];return ['Finished',CZ[z]===MAXC?'Max-Cut solved':'Close to the best cut',document.getElementById('done').textContent||'']}
-  if(S.running)return ['Running instantly',`Iteration ${S.it} of ${c.iters}`,'Set Animation to Slow in the Settings panel below to watch every step.'];
+  if(S.running)return ['Running fast',`Iteration ${S.it} of ${c.iters}`,'Set Animation to Slow in the Settings panel below to watch every step.'];
   if(S.it)return ['Paused',`Iteration ${S.it} of ${c.iters}`,'Press Run to continue, or Step to advance one iteration.'];
   return ['Ready','Watch Max-Cut get solved',`Press Run. Each loop has six steps, and you'll see each one here: where it happens, and which numbers change. The graph in the middle is the problem: ${n} nodes, ${E} edges, and a best possible cut of ${MAXC}.`]}
 function values(){const th=S.callTheta||S.theta,last=S.last,h=S.hist[S.hist.length-1],top=last?[...last.counts].sort((a,b)=>b[1]-a[1])[0]:null;
@@ -210,12 +210,13 @@ function drawHQ(ph,k){const x=hQ.x,c=cfg(),th=S.callTheta||S.theta,N=c.shots,E=G
   hQ.t.needsUpdate=true}
 
 /* ---------------- frame loop ---------------- */
-let visible=true,lastHolo=0,shotZ=null,lastShot=0,actC=.3,actQ=.3;const clk=new THREE.Clock();
+let lastPh=null,visible=true,lastHolo=0,shotZ=null,lastShot=0,actC=.3,actQ=.3;const clk=new THREE.Clock();
 new IntersectionObserver(es=>es.forEach(e=>visible=e.isIntersecting)).observe(host);
 new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;R3.setSize(w,h,false);composer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}).observe(host);
 function sampleZ(p){let r=Math.random(),z=0;for(;z<p.length-1;z++){r-=p[z];if(r<=0)break}return z}
 function frame(){requestAnimationFrame(frame);if(!visible)return;
-  const dt=Math.min(clk.getDelta(),.05),now=performance.now(),ph=S.cur?S.cur.ph:null,k=S.cur?(S.k||0):0;
+  const dt=Math.min(clk.getDelta(),.05),now=performance.now(),ph0=S.cur?S.cur.ph:null;if(ph0)lastPh=ph0;
+  const ph=ph0||(S.running&&!S.finished&&cfg().speed>0?lastPh:null),k=S.cur?(S.k||0):ph?1:0;
   const key=G.n+JSON.stringify(G.E);if(key!==gKey){gKey=key;buildGraph();prevVals={}}
   const tk=JSON.stringify(S.theta);if(tk!==thKey){if(thKey&&S.it)thPrev=thNow;thNow=S.theta;thKey=tk;if(!S.it)thPrev=null}
   // which answer the graph shows
