@@ -176,7 +176,7 @@ function caption(ph){const c=cfg(),th=S.callTheta||S.theta,n=G.n,E=G.E.length,la
   return ['Ready','Watch Max-Cut get solved',`Press Run. Each loop has six steps, and you'll see each one here: where it happens, and which numbers change. The graph in the middle is the problem: ${n} nodes, ${E} edges, and a best possible cut of ${MAXC}.`]}
 function values(){const th=S.callTheta||S.theta,last=S.last,h=S.hist[S.hist.length-1],top=last?[...last.counts].sort((a,b)=>b[1]-a[1])[0]:null;
   return [['Iteration',`${S.it} / ${cfg().iters}`],['QPU call',S.callLabel||'–'],['γ sent',th.g.map(f3).join(', ')],['β sent',th.b.map(f3).join(', ')],['Shots',last?String(last.shots):'–'],
-    ['⟨C⟩ from shots',last&&last.agg?`${f3(last.agg.m)} ± ${f3(last.agg.se)}`:'–'],['Most common',top?`${bits(top[0])} · cut ${CZ[top[0]]}`:'–'],['Best cut seen',S.best>=0?`${S.best} of ${MAXC}`:'–'],['True ratio',h?f3(h.exact/MAXC):'–']]}
+    ['Last ⟨C⟩ from shots',last&&last.agg?`${f3(last.agg.m)} ± ${f3(last.agg.se)}`:'–'],['Last most common',top?`${bits(top[0])} · cut ${CZ[top[0]]}`:'–'],['Best cut seen',S.best>=0?`${S.best} of ${MAXC}`:'–'],['True ratio',h?f3(h.exact/MAXC):'–']]}
 const capEls={s:document.getElementById('hcStep'),t:document.getElementById('hcTitle'),x:document.getElementById('hcText'),v:document.getElementById('hcVals'),dots:document.getElementById('hcDots')};
 let prevVals={},capKey='';
 function updCaption(ph){const [s,t,x]=caption(ph),k=s+t+x;if(k!==capKey){capKey=k;capEls.s.textContent=s;capEls.t.textContent=t;capEls.x.textContent=x}
