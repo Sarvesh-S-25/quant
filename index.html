@@ -372,7 +372,7 @@ function finishIter(nv,est,se,head,gr,ak,v){const p=S.p;nv=nv.map((x,i)=>i<p?Mat
   setMath(head+`step  θ ← θ + a·slope,  a = ${fmt(ak)}\n`+names.map((nm,i)=>{const d=nv[i]-v[i];return `${nm}: ${fmt(v[i])} → <span class="${d>=0?'up':'dn'}">${fmt(nv[i])} ${d>=0?'▲':'▼'}</span>`}).join('\n')+`\n<span class="m">// exact ⟨C⟩ at new θ (hidden from the optimizer): ${fmt(exact)}</span>`,1);
   if(S.it>=cfg().iters)planFinal()}
 function planFinal(){const c=cfg(),shots=4096;
-  S.tasks.push({ph:'propose',fn:()=>setMath(`<span class="m">// final readout: run the tuned circuit ${shots} times</span>\nθ* = ${fmtTh(S.theta)}`)});
+  S.tasks.push({ph:'propose',fn:()=>{S.callTheta=S.theta;S.callLabel='final readout';setMath(`<span class="m">// final readout: run the tuned circuit ${shots} times</span>\nθ* = ${fmtTh(S.theta)}`)}});
   S.tasks.push({ph:'send'});
   S.tasks.push({ph:'run',fn:()=>{const p=probs(S.theta.g,S.theta.b);S.last={counts:sample(p,shots,c.noise),shots,theta:S.theta,exact:expC(p)};S.calls++;S.shotsTotal+=shots;
     for(const z of S.last.counts.keys())if(CZ[z]>S.best){S.best=CZ[z];S.bestZ=z}}});
