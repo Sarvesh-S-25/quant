@@ -75,6 +75,8 @@ body.mini header,body.mini #nav,body.mini #legend,body.mini #tools,body.mini #hi
 body.mini #stage canvas{cursor:pointer}
 #toLoop{position:fixed;right:18px;bottom:18px;z-index:4;min-height:40px;display:inline-flex;align-items:center;padding:0 16px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none}
 body.detail #toLoop{display:none}
+#toLoop[hidden]{display:none}
+body.embed #hint{display:none}
 </style>
 </head>
 <body>
@@ -121,7 +123,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 
 const $=s=>document.querySelector(s);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let MINI=new URLSearchParams(location.search).has('mini'),PAUSE=false,SKIP=0;if(MINI)document.body.classList.add('mini');if(top===self)document.getElementById('toLoop').hidden=false;
+let MINI=new URLSearchParams(location.search).has('mini'),PAUSE=false,SKIP=0;if(MINI)document.body.classList.add('mini');if(top===self)document.getElementById('toLoop').hidden=false;else document.body.classList.add('embed');
 const FLY_MS=reduce?0:1100,GHOST=.07,ACC='#4ad8ff';
 const COL={dig:'#4aa8ff',clk:'#ffd23f',drv:'#ff8a3d',flx:'#b48cff',ro:'#3ddc84',pmp:'#ff5ca8',he:'#e8ecf2'};
 

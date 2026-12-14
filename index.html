@@ -93,7 +93,7 @@ select{background:var(--panel2);border:1px solid var(--line);border-radius:10px;
 .how b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
 footer{color:var(--mute);font-size:13px;padding:26px 0 40px;border-top:1px solid var(--line);margin-top:26px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
 /* ---------- expanded view bar ---------- */
-#fullbar{position:fixed;top:14px;left:50%;transform:translate(-50%,-80px);z-index:90;display:flex;gap:6px;align-items:center;background:#15171bee;backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:99px;padding:5px;transition:transform .4s;box-shadow:0 10px 30px #0008}
+#fullbar{position:fixed;bottom:16px;left:50%;transform:translate(-50%,90px);z-index:90;display:flex;gap:6px;align-items:center;background:#15171bee;backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:99px;padding:5px;transition:transform .4s;box-shadow:0 10px 30px #0008}
 #fullbar.on{transform:translate(-50%,0)}
 #fullbar button{min-height:38px;padding:0 14px;border-radius:99px;border:0;background:none;font-weight:600;font-size:14px;white-space:nowrap}
 #fullbar button.pri{background:var(--ink);color:var(--bg)}
@@ -105,7 +105,7 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 40px;border-top:1px solid
  #wTop,#wBot{margin:6px auto}
  .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
  .pn,.pn.w6,.pn.w8{grid-column:span 12}.how{grid-template-columns:1fr}
- #fullbar{top:auto;bottom:12px;transform:translate(-50%,90px)}#fbStat{display:none}
+ #fullbar{bottom:auto;top:10px;left:auto;right:10px;transform:translateY(-80px)}#fullbar.on{transform:none}#fbStat{display:none}#fbSwap{font-size:0!important;padding:0 12px!important}#fbSwap::after{content:'⇄';font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
