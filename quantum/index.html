@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inside a quantum computer</title>
+<meta name="claude:search" content="A detailed interactive 3D model of a superconducting quantum computer lab solving Max-Cut with QAOA: a workstation, two racks of control and readout electronics, helium compressor, gas handling cabinet and a cut-away dilution refrigerator with gold cold plates, coax lines, amplifiers and the qubit chip. Colour-coded signals flow along every cable. Click any part to slide it out, orbit it in 360 degrees and play with a live physics widget, or follow one shot of the circuit on a guided tour.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0b0e;--ink:#eeeff1;--mute:#9a9ea6;--acc:#4ad8ff;--card:#15171bee;--line:#ffffff1c;--well:#0d0f13;
+ --dig:#4aa8ff;--clk:#ffd23f;--drv:#ff8a3d;--flx:#b48cff;--ro:#3ddc84;--pmp:#ff5ca8;--he:#e8ecf2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100dvh;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#stage{position:fixed;inset:0}#stage canvas{display:block;touch-action:none}
+header{position:fixed;top:18px;left:24px;pointer-events:none;max-width:min(560px,62vw)}
+h1{font:800 clamp(26px,3vw,40px)/1.05 Archivo,sans-serif;margin:0;letter-spacing:-.01em}
+header p{margin:6px 0 0;font-weight:600}header small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+#nav{position:fixed;left:14px;top:160px;bottom:84px;width:250px;overflow:auto;scrollbar-width:thin;padding-right:6px}
+#nav h3{font-size:12px;color:var(--mute);font-weight:600;margin:10px 8px 2px}
+#nav button{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;padding:4px 8px;min-height:32px;font-size:13.5px;font-weight:600;color:var(--mute);text-align:left;border-radius:8px}
+#nav button::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid currentColor;flex:none}
+#nav button:hover,#nav button[aria-current=true]{color:var(--ink)}
+#nav button[aria-current=true]::before{background:var(--acc);border-color:var(--acc)}
+#legend{position:fixed;top:18px;right:20px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:12.5px;display:grid;grid-template-columns:auto auto;gap:3px 16px;transition:opacity .3s}
+#legend span{display:flex;align-items:center;gap:8px}#legend i{width:18px;height:3px;border-radius:2px}
+#legend button{grid-column:1/-1;margin-top:4px;min-height:32px;border-radius:8px;border:1px solid var(--line);background:none;font-size:12px;font-weight:600}
+#legend button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#hot{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.hs{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:0;padding:0;background:#16181cdd;box-shadow:0 0 0 2px var(--acc),0 4px 12px #0006;pointer-events:auto;display:grid;place-items:center;transition:opacity .25s}
+.hs::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.hs span{position:absolute;left:30px;top:50%;transform:translate(-6px,-50%);white-space:nowrap;background:var(--card);padding:4px 10px;border-radius:99px;font-size:13px;font-weight:600;box-shadow:0 2px 10px #0005;opacity:0;transition:.2s;pointer-events:none}
+.hs.lab span,.hs:hover span,.hs:focus-visible span{opacity:1;transform:translate(0,-50%)}
+.hs.off{opacity:0;pointer-events:none}
+#card{position:fixed;right:18px;top:50%;width:min(420px,calc(100vw - 36px));max-height:calc(100dvh - 90px);overflow:auto;transform:translate(30px,-50%);opacity:0;pointer-events:none;background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:16px;padding:22px;transition:opacity .35s,transform .35s;box-shadow:0 24px 60px #0008;scrollbar-width:thin}
+#card.on{opacity:1;transform:translate(0,-50%);pointer-events:auto}
+#card h2{font:800 30px/1.05 Archivo,sans-serif;margin:0 0 8px}
+#csec{font-size:12px;color:var(--acc);font-weight:600;margin:0 0 4px}
+#cinfo{margin:0 0 14px;color:var(--mute);font-size:15px}
+#card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:16px 0 18px;font-size:14px;padding-top:14px;border-top:1px solid var(--line)}
+#card dt{color:var(--mute)}#card dd{margin:0;font-weight:600;text-align:right}
+.row{display:flex;gap:8px}.row button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:none;font-weight:600;font-size:14px}
+.row button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.w canvas{width:100%;display:block;border-radius:10px;background:var(--well);touch-action:none}
+.sl{display:grid;margin-top:8px;font-size:13px;color:var(--mute)}.sl span{display:flex;justify-content:space-between;gap:8px}.sl b{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:0}
+.chip{min-height:36px;padding:0 13px;border-radius:99px;border:1px solid var(--line);background:none;font-size:13px;font-weight:600}
+.chip.pri,.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}.big{font-size:15px;font-weight:600;margin:10px 0 0}
+.bar{display:grid;grid-template-columns:7.8em minmax(0,1fr) 5.4em;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.bar i{height:10px;border-radius:5px;background:var(--line);position:relative;overflow:hidden}
+.bar i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--c);border-radius:5px}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.gates{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.gates .chip{min-width:42px}
+#tools{position:fixed;left:14px;bottom:16px;display:flex;gap:6px}
+#tools button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
+#tools button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#hint{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);font-size:13px;color:var(--mute);white-space:nowrap;transition:opacity .5s;pointer-events:none}
+body.detail #hint,body.detail #legend{opacity:0;pointer-events:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-weight:600;color:var(--mute);z-index:5;background:var(--bg)}
+@media(max-width:760px){
+ header{left:12px;top:10px}#legend{display:none}
+ #nav{left:0;right:0;top:auto;bottom:68px;width:auto;display:flex;overflow-x:auto;padding:0 8px;scrollbar-width:none}
+ #nav h3{display:none}#nav button{flex:none;width:auto}
+ #tools{left:8px;bottom:10px}#hint{display:none}
+ #card{right:6px;left:6px;width:auto;top:auto;bottom:112px;max-height:52dvh;transform:translateY(30px);padding:16px}
+ #card.on{transform:none}#card h2{font-size:25px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+body.mini header,body.mini #nav,body.mini #legend,body.mini #tools,body.mini #hint,body.mini #hot,body.mini #card,body.mini #toLoop{display:none!important}
+body.mini #stage canvas{cursor:pointer}
+#toLoop{position:fixed;right:18px;bottom:18px;z-index:4;min-height:40px;display:inline-flex;align-items:center;padding:0 16px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none}
+body.detail #toLoop{display:none}
+</style>
+</head>
+<body>
+<a id="toLoop" href="../" hidden>← Hybrid QAOA loop</a>
+<div id="load">Cooling the fridge to 10 mK…</div>
+<i id="probe" hidden></i>
+<div id="stage"></div>
+<div id="hot"></div>
+<header><h1>Inside a quantum computer</h1><p>Solving Max-Cut with QAOA, from laptop to qubit and back</p><small>Built entirely in code · typical lab values</small></header>
+<nav id="nav" aria-label="Parts"></nav>
+<div id="legend">
+ <span><i style="background:var(--dig)"></i>Digital data</span><span><i style="background:var(--clk)"></i>Clock & triggers</span>
+ <span><i style="background:var(--drv)"></i>Qubit drive</span><span><i style="background:var(--flx)"></i>Flux pulses</span>
+ <span><i style="background:var(--ro)"></i>Readout signal</span><span><i style="background:var(--pmp)"></i>Amplifier pump</span>
+ <span><i style="background:var(--he)"></i>Helium gas</span><span></span>
+ <button id="tSig" aria-pressed="true">Signals on</button>
+</div>
+<aside id="card" aria-live="polite">
+ <p id="csec"></p><h2 id="cname"></h2><p id="cinfo"></p><div class="w" id="cw"></div><dl id="cspecs"></dl>
+ <div class="row"><button id="prev" aria-label="Previous part">←</button><button id="back" class="pri">Back to overview</button><button id="next" aria-label="Next part">→</button></div>
+</aside>
+<div id="tools">
+ <button id="tTour" aria-pressed="false" title="Guided tour: follow one shot of the circuit"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></button>
+ <button id="tRot" aria-pressed="true" title="Auto-rotate"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></svg></button>
+ <button id="tIso" aria-pressed="false" title="Hide other parts in part view"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+ <button id="tHQ" aria-pressed="true" title="High-quality lighting (ambient occlusion)"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></button>
+ <button id="tHome" title="Reset view"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
+</div>
+<div id="hint">Drag to orbit · click any part to look inside · ▶ follow one shot of the circuit</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+
+const $=s=>document.querySelector(s);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let MINI=new URLSearchParams(location.search).has('mini'),PAUSE=false,SKIP=0;if(MINI)document.body.classList.add('mini');if(top===self)document.getElementById('toLoop').hidden=false;
+const FLY_MS=reduce?0:1100,GHOST=.07,ACC='#4ad8ff';
+const COL={dig:'#4aa8ff',clk:'#ffd23f',drv:'#ff8a3d',flx:'#b48cff',ro:'#3ddc84',pmp:'#ff5ca8',he:'#e8ecf2'};
+
+/* ================= the problem: Max-Cut on 5 nodes, solved with QAOA (p = 1), exact simulation ================= */
+const Q={n:5,E:[[0,1],[1,2],[2,3],[3,4],[4,0],[0,2],[1,3]],g:.55,b:.35,grid:null,shots:null};
+const cutVal=(z,E)=>{let c=0;for(const [i,j] of E)if(((z>>i)^(z>>j))&1)c++;return c};
+function qaoa(g,b,E=Q.E,n=Q.n){const N=1<<n,re=new Float64Array(N),im=new Float64Array(N),a=1/Math.sqrt(N);
+  for(let z=0;z<N;z++){const ph=-g*cutVal(z,E);re[z]=a*Math.cos(ph);im[z]=a*Math.sin(ph)}
+  const c=Math.cos(b),s=Math.sin(b);
+  for(let q=0;q<n;q++){const m=1<<q;for(let z=0;z<N;z++)if(!(z&m)){const w=z|m,ar=re[z],ai=im[z],br=re[w],bi=im[w];re[z]=c*ar+s*bi;im[z]=c*ai-s*br;re[w]=c*br+s*ai;im[w]=c*bi-s*ar}}
+  const p=new Float64Array(N);let e=0;for(let z=0;z<N;z++){p[z]=re[z]**2+im[z]**2;e+=p[z]*cutVal(z,E)}return {p,e}}
+const maxCut=()=>{let m=0;for(let z=0;z<1<<Q.n;z++)m=Math.max(m,cutVal(z,Q.E));return m};
+const GN=28,GR=[Math.PI,Math.PI/2];
+function landscape(){Q.grid=[...Array(GN)].map((_,i)=>[...Array(GN)].map((_,j)=>qaoa(i/(GN-1)*GR[0],j/(GN-1)*GR[1]).e))}
+landscape();
+
+/* ================= shared lab state (widgets + 3D) ================= */
+const world={sig:true,q:[0,0,1],twpa:true,shield:[true,true,true],t:48,flux:0,burst:{dig:0,clk:0,drv:0,flx:0,ro:0,pmp:0,he:0}};
+const P1=()=>(1-world.q[2])/2;
+
+/* ================= renderer / scene / post ================= */
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+let hq=innerWidth>900&&!reduce;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.append(renderer.domElement);
+const ANISO=renderer.capabilities.getMaxAnisotropy();
+const scene=new THREE.Scene();scene.background=new THREE.Color('#0a0b0e');scene.fog=new THREE.Fog('#0a0b0e',7,16);
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.8;
+const camera=new THREE.PerspectiveCamera(32,1,.01,60);
+const controls=new OrbitControls(camera,renderer.domElement);
+Object.assign(controls,{enableDamping:true,dampingFactor:.08,enablePan:false,autoRotate:!reduce,autoRotateSpeed:.45,maxPolarAngle:Math.PI*.48});
+const key=new THREE.DirectionalLight('#fff3e2',2.4);key.position.set(-2,6,4);key.castShadow=true;
+key.shadow.mapSize.set(4096,4096);key.shadow.bias=-.0003;key.shadow.normalBias=.015;key.shadow.radius=4;
+Object.assign(key.shadow.camera,{left:-4.5,right:4.5,top:4.5,bottom:-4.5,near:1,far:16});
+const rim=new THREE.DirectionalLight('#7fb8ff',1.2);rim.position.set(3,3,-5);
+const fill=new THREE.DirectionalLight('#ffd9b0',.35);fill.position.set(5,2,3);
+scene.add(key,rim,fill,new THREE.HemisphereLight('#c8d4ff','#20160e',.25));
+const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
+const gtao=new GTAOPass(scene,camera,innerWidth,innerHeight);
+gtao.updateGtaoMaterial({radius:.09,distanceExponent:1.4,thickness:1,scale:1.1,samples:16});
+gtao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:6,rings:2,samples:16});gtao.blendIntensity=.9;composer.addPass(gtao);
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.45,.4,1.05));
+composer.addPass(new OutputPass());
+
+/* ================= textures ================= */
+function ctex(w,h,draw,{srgb=true}={}){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h);const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANISO;t.userData.canvas=c;return t}
+function text(x,s,px,py,size,{col='#e6e8ec',weight=700,align='center',font='Inter, Arial, sans-serif'}={}){x.fillStyle=col;x.font=`${weight} ${size}px ${font}`;x.textAlign=align;x.textBaseline='middle';x.fillText(s,px,py)}
+function brushed(x,w,h,base,amt=.06){x.fillStyle=base;x.fillRect(0,0,w,h);for(let i=0;i<h*3;i++){x.fillStyle=`rgba(${Math.random()<.5?'255,255,255':'0,0,0'},${Math.random()*amt})`;x.fillRect(0,Math.random()*h,w,1)}}
+const label=(lines,{w=512,h=256,bg='#141518',fg='#d7dadf',sizes=[70,30],alpha=false}={})=>ctex(w,h,x=>{if(!alpha){x.fillStyle=bg;x.fillRect(0,0,w,h)}lines.forEach((s,i)=>text(x,s,w/2,h/2+(i-(lines.length-1)/2)*sizes[0]*.95,sizes[Math.min(i,sizes.length-1)],{col:fg}))});
+const floorTex=ctex(1024,1024,(x,w,h)=>{x.fillStyle='#16181c';x.fillRect(0,0,w,h);for(let i=0;i<9000;i++){x.fillStyle=`rgba(255,255,255,${Math.random()*.02})`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}x.strokeStyle='#0c0d10';x.lineWidth=6;for(let i=0;i<=4;i++){x.beginPath();x.moveTo(i*w/4,0);x.lineTo(i*w/4,h);x.moveTo(0,i*h/4);x.lineTo(w,i*h/4);x.stroke()}
+  x.fillStyle='#ffd23f22';x.fillRect(0,h*.47,w,h*.06)});
+floorTex.wrapS=floorTex.wrapT=THREE.RepeatWrapping;floorTex.repeat.set(4,3);
+// rack module front panel
+function panel(title,sub,u,{lcd=null,ports=0,accent='#4ad8ff'}={}){const w=1024,h=Math.round(1024*u*.0445/.483);
+  return ctex(w,h,(x)=>{brushed(x,w,h,'#1c1f25',.07);x.fillStyle='#2a2e35';x.fillRect(0,0,52,h);x.fillRect(w-52,0,52,h);
+    [[26,h*.2],[26,h*.8],[w-26,h*.2],[w-26,h*.8]].forEach(([a,b])=>{x.fillStyle='#0d0e10';x.beginPath();x.ellipse(a,b,9,13,0,0,7);x.fill()});
+    x.fillStyle=accent;x.fillRect(70,h*.18,5,h*.64);
+    text(x,title,90,h*.38,Math.min(44,h*.26),{align:'left',weight:800});text(x,sub,92,h*.68,Math.min(24,h*.17),{align:'left',col:'#8f949c',weight:600});
+    if(lcd){x.fillStyle='#06120e';x.fillRect(360,h*.2,250,h*.6);x.strokeStyle='#2a2e35';x.lineWidth=3;x.strokeRect(360,h*.2,250,h*.6);lcd.forEach((s,i)=>text(x,s,485,h*.2+(i+.5)*h*.6/lcd.length,Math.min(30,h*.2),{col:'#5dffb0',font:'ui-monospace, monospace',weight:600}))}
+    for(let i=0;i<ports;i++){text(x,`CH${i+1}`,ports>8?650+(i%8)*41:660+i*44,h*(ports>8?(i<8?.14:.56):.22),15,{col:'#7d828a',weight:600})}
+    for(let i=0;i<24;i++){x.fillStyle='#121418';x.fillRect(w-260+i*8,h*.84,4,h*.1)}})}
+const hubTex=label(['Q'],{w:256,h:256,bg:'#16171a',fg:'#d8dbe0',sizes:[120]});
+const ghsTex=ctex(1024,1400,(x,w,h)=>{brushed(x,w,h,'#d9dce1',.05);x.fillStyle='#14161a';x.fillRect(60,60,w-120,560);
+  text(x,'GAS HANDLING',90,110,46,{align:'left',col:'#e9ebef',weight:800});text(x,'³He / ⁴He mixture · circulation 400 µmol/s',92,160,26,{align:'left',col:'#8f949c',weight:600});
+  x.strokeStyle='#4ad8ff';x.lineWidth=6;x.beginPath();x.moveTo(140,250);x.lineTo(880,250);x.lineTo(880,520);x.lineTo(140,520);x.closePath();x.stroke();
+  x.strokeStyle='#e8ecf2';x.lineWidth=5;[[300,250,300,520],[520,250,520,520],[700,250,700,520]].forEach(([a,b,c,d])=>{x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()});
+  [[140,250],[300,250],[520,250],[700,250],[880,250],[140,520],[300,520],[520,520],[700,520],[880,520],[300,385],[520,385],[700,385]].forEach(([a,b],i)=>{x.fillStyle=i%3?'#3ddc84':'#ff5a4a';x.beginPath();x.arc(a,b,16,0,7);x.fill();x.fillStyle='#0d0e10';x.fillRect(a-8,b-2,16,4)});
+  [['PUMP',220,560],['TRAP',410,560],['COMP',610,560],['STILL',790,560]].forEach(([s,a,b])=>text(x,s,a,b,24,{col:'#c9ccd1',weight:700}));
+  x.fillStyle='#1c1f25';x.fillRect(60,1180,w-120,160);text(x,'P1 0.82 bar   P2 12.4 mbar   P3 2.1 bar',w/2,1260,30,{col:'#5dffb0',font:'ui-monospace, monospace',weight:600})});
+const dialTex=ctex(256,256,(x,w,h)=>{x.fillStyle='#f2f2f0';x.beginPath();x.arc(128,128,124,0,7);x.fill();x.strokeStyle='#222';x.lineWidth=4;for(let i=0;i<=20;i++){const a=Math.PI*.75+i/20*Math.PI*1.5;x.beginPath();x.moveTo(128+Math.cos(a)*100,128+Math.sin(a)*100);x.lineTo(128+Math.cos(a)*(i%5?90:80),128+Math.sin(a)*(i%5?90:80));x.stroke()}
+  x.strokeStyle='#d22';x.lineWidth=6;x.beginPath();x.moveTo(128,128);x.lineTo(128+Math.cos(1.2)*90,128+Math.sin(1.2)*90);x.stroke();text(x,'bar',128,180,26,{col:'#333'})});
+const compTex=ctex(1024,1024,(x,w,h)=>{brushed(x,w,h,'#e4e6e9',.04);x.fillStyle='#1a1c20';x.fillRect(80,80,w-160,220);text(x,'HELIUM COMPRESSOR',120,150,54,{align:'left',col:'#fff',weight:800});text(x,'Pulse tube · 9 kW · water cooled',122,230,30,{align:'left',col:'#9ea3ab',weight:600});
+  x.fillStyle='#06120e';x.fillRect(120,380,380,120);text(x,'RUN  20.3 / 7.9 bar',310,440,28,{col:'#5dffb0',font:'ui-monospace, monospace'});
+  for(let r=0;r<10;r++)for(let c=0;c<18;c++){x.fillStyle='#b9bcc1';x.fillRect(120+c*44,580+r*36,30,18)}});
+const pcbTex=ctex(512,512,(x,w,h)=>{x.fillStyle='#0f3a26';x.fillRect(0,0,w,h);x.strokeStyle='#d6a640';x.lineWidth=4;for(let i=0;i<6;i++){x.beginPath();x.moveTo(0,40+i*80);x.lineTo(160,40+i*80);x.lineTo(210,256);x.stroke()}
+  x.fillStyle='#c0c4ca';x.fillRect(200,190,120,130);x.fillStyle='#8a5a2a';x.fillRect(214,204,92,102)});
+const chipTex=ctex(512,512,(x,w,h)=>{x.fillStyle='#8f6a3a';x.fillRect(0,0,w,h);x.fillStyle='#d9c6a0';x.fillRect(40,40,w-80,h-80);x.strokeStyle='#5a4020';x.lineWidth=5;
+  for(let i=0;i<5;i++){const a=i/5*Math.PI*2-Math.PI/2,px=256+Math.cos(a)*140,py=256+Math.sin(a)*140;x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.cos(a)*90,py+Math.sin(a)*90);x.stroke();x.strokeStyle='#5a4020';x.strokeRect(px-26,py-26,52,52)}
+  Q.E.forEach(([i,j])=>{const a=i/5*Math.PI*2-Math.PI/2,b=j/5*Math.PI*2-Math.PI/2;x.beginPath();x.moveTo(256+Math.cos(a)*140,256+Math.sin(a)*140);x.lineTo(256+Math.cos(b)*140,256+Math.sin(b)*140);x.stroke()})});
+// live workstation monitor
+const monCanvas=document.createElement('canvas');monCanvas.width=1024;monCanvas.height=620;const monTex=new THREE.CanvasTexture(monCanvas);monTex.colorSpace=THREE.SRGBColorSpace;monTex.anisotropy=ANISO;
+function drawMonitor(){const x=monCanvas.getContext('2d'),w=1024,h=620,r=qaoa(Q.g,Q.b),best=[...r.p].map((p,z)=>[p,z]).sort((a,b)=>b[0]-a[0])[0][1];
+  x.fillStyle='#0d1117';x.fillRect(0,0,w,h);x.fillStyle='#161b22';x.fillRect(0,0,w,46);text(x,'maxcut_qaoa.py — running on QPU',24,24,22,{align:'left',col:'#c9d1d9',weight:600});
+  const pos=i=>{const a=i/5*Math.PI*2-Math.PI/2;return [260+Math.cos(a)*170,330+Math.sin(a)*170]};
+  Q.E.forEach(([i,j])=>{const [a,b]=pos(i),[c,d]=pos(j),cut=((best>>i)^(best>>j))&1;x.strokeStyle=cut?'#ff8a3d':'#3a4048';x.lineWidth=cut?7:4;x.setLineDash(cut?[]:[10,8]);x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()});x.setLineDash([]);
+  for(let i=0;i<5;i++){const [a,b]=pos(i);x.fillStyle=(best>>i)&1?'#4aa8ff':'#e6edf3';x.beginPath();x.arc(a,b,30,0,7);x.fill();text(x,'q'+i,a,b,22,{col:'#0d1117',weight:800})}
+  const mc=maxCut();text(x,'p = 1 QAOA',560,110,30,{align:'left',col:'#e6edf3',weight:800});
+  [[`γ = ${Q.g.toFixed(3)}`,160],[`β = ${Q.b.toFixed(3)}`,200],[`⟨cut⟩ = ${r.e.toFixed(3)} / ${mc}`,240],[`ratio = ${(r.e/mc).toFixed(3)}`,280],[`best: ${best.toString(2).padStart(5,'0')}`,320]].forEach(([s,y])=>text(x,s,560,y,26,{align:'left',col:'#8b949e',font:'ui-monospace, monospace',weight:600}));
+  const top=[...r.p].map((p,z)=>[p,z]).sort((a,b)=>b[0]-a[0]).slice(0,6);top.forEach(([p,z],i)=>{x.fillStyle=cutVal(z,Q.E)===mc?'#3ddc84':'#4aa8ff';x.fillRect(560,370+i*36,p*1400,24);text(x,z.toString(2).padStart(5,'0'),950,382+i*36,20,{align:'right',col:'#8b949e',font:'ui-monospace, monospace'})});
+  monTex.needsUpdate=true}
+const clkCanvas=document.createElement('canvas');
+
+/* ================= materials ================= */
+const M=(c,o={})=>new THREE.MeshPhysicalMaterial({color:c,roughness:.5,metalness:0,...o});
+const mat={
+  floor:M('#ffffff',{map:floorTex,roughness:.85,envMapIntensity:.4}),
+  rack:M('#1a1c20',{metalness:.6,roughness:.45}),rail:M('#9aa0a8',{metalness:1,roughness:.35}),chassis:M('#24272d',{metalness:.7,roughness:.4}),
+  steel:M('#c3c8ce',{metalness:1,roughness:.28}),dark:M('#1a1c20',{metalness:.6,roughness:.38}),black:M('#111215',{roughness:.55}),
+  gold:M('#e2b257',{metalness:1,roughness:.2}),copper:M('#d08350',{metalness:1,roughness:.24}),nickel:M('#d9dce1',{metalness:1,roughness:.16}),
+  alu:M('#c4c9d0',{metalness:1,roughness:.3}),g10:M('#d8c98a',{roughness:.55,clearcoat:.3}),white:M('#e6e7e9',{roughness:.5}),
+  wood:M('#3a2c22',{roughness:.6}),desk:M('#22252a',{roughness:.5,metalness:.3}),screen:M('#000',{emissive:'#fff',emissiveMap:monTex,emissiveIntensity:1.05,map:monTex,roughness:.2}),
+  coax:M('#cfd4da',{metalness:.9,roughness:.25}),hose:M('#b9bec6',{metalness:1,roughness:.3}),
+  can:M('#c9ced5',{metalness:1,roughness:.3,side:THREE.DoubleSide}),shield50:M('#d7dbe0',{metalness:1,roughness:.22,side:THREE.DoubleSide}),
+  shield4:M('#d6a85a',{metalness:1,roughness:.2,side:THREE.DoubleSide}),shieldS:M('#c9835a',{metalness:1,roughness:.22,side:THREE.DoubleSide}),
+  mu:M('#3a3f47',{roughness:.6,metalness:.4,side:THREE.DoubleSide}),amp:M('#2d4a7a',{metalness:.7,roughness:.3}),
+};
+const glowM=(c,i=2.5)=>M('#000',{emissive:c,emissiveIntensity:i,roughness:.4});
+const sleeve=c=>M(new THREE.Color(c).multiplyScalar(.55),{roughness:.55,sheen:.6,sheenColor:new THREE.Color(c)});
+
+/* ================= helpers (units: metres, floor at y = 0) ================= */
+const add=(p,g,m,x=0,y=0,z=0,r=[0,0,0])=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.set(...r);p.add(o);return o};
+const box=(p,w,h,d,m,x,y,z,r)=>add(p,new THREE.BoxGeometry(w,h,d),m,x,y+h/2,z,r);
+const rbox=(p,w,h,d,rad,m,x,y,z,r)=>add(p,new RoundedBoxGeometry(w,h,d,3,rad),m,x,y+h/2,z,r);
+const cyl=(p,r,h,m,x,y,z,seg=28,rot)=>add(p,new THREE.CylinderGeometry(r,r,h,seg),m,x,y+h/2,z,rot);
+function inst(p,g,m,list,{ray=true}={}){const o=new THREE.InstancedMesh(g,m,list.length),d=new THREE.Object3D();
+  list.forEach((t,i)=>{d.position.set(t[0],t[1],t[2]);d.rotation.set(t[3]||0,t[4]||0,t[5]||0);const s=t[6]??1;d.scale.set(s,t[7]??s,t[8]??s);d.updateMatrix();o.setMatrixAt(i,d.matrix)});
+  o.computeBoundingBox();o.computeBoundingSphere();if(!ray)o.raycast=()=>{};p.add(o);return o}
+const curve=(pts,t=.4)=>new THREE.CatmullRomCurve3(pts.map(q=>new THREE.Vector3(...q)),false,'catmullrom',t);
+function tube(p,c,r,m,seg=120){if(Array.isArray(c))c=curve(c);add(p,new THREE.TubeGeometry(c,seg,r,10),m);return c}
+// cut-away cylinder: open towards +z (towards the viewer)
+function cutCan(p,r,y0,y1,m,open=2.4){const ts=open/2,tl=Math.PI*2-open;
+  add(p,new THREE.CylinderGeometry(r,r,y1-y0,72,1,true,ts,tl),m,FX,(y0+y1)/2,FZ);
+  add(p,new THREE.CircleGeometry(r,72,ts-Math.PI/2,tl),m,FX,y0,FZ,[-Math.PI/2,0,0]);
+  add(p,new THREE.TorusGeometry(r,.006,8,96,tl),m,FX,y1,FZ,[-Math.PI/2,0,-Math.PI/2+open/2]);}
+const R={sma:{},leds:[]};
+function fan(size,{blades=7,th=.03}={}){const g=new THREE.Group(),rotor=new THREE.Group();g.add(rotor);const Rr=size*.47,rin=size*.17;
+  add(rotor,new THREE.CylinderGeometry(rin,rin,th*.7,32),mat.black,0,0,0,[Math.PI/2,0,0]);
+  const bs=new THREE.Shape();bs.moveTo(0,-.28);bs.bezierCurveTo(.32,-.44,.78,-.34,1,-.04);bs.bezierCurveTo(.92,.3,.5,.46,0,.3);bs.lineTo(0,-.28);
+  const L=Rr-rin*.92,bg=new THREE.ExtrudeGeometry(bs,{depth:size*.008,bevelEnabled:false,curveSegments:16});bg.scale(L,L*.62,1);bg.translate(rin*.9,0,0);
+  for(let k=0;k<blades;k++){const pv=new THREE.Group();pv.rotation.z=k/blades*Math.PI*2;const b=add(pv,bg,mat.black);b.rotation.x=.5;rotor.add(pv)}return {g,rotor}}
+
+/* ================= layout constants ================= */
+const FX=1.45,FZ=0;           // fridge centre
+const PL=[[1.95,.30],[1.70,.27],[1.45,.235],[1.26,.215],[1.06,.2]]; // plates: [y, r]  50K, 4K, still, cold plate, mixing chamber
+const RA=-1.72,RB=-1.1,RZ=.24; // rack centres + front face z
+const U=.0445;
+
+/* ================= build the lab ================= */
+function build(){
+  const model=new THREE.Group(),grp=n=>{const g=new THREE.Group();g.name=n;model.add(g);return g};
+  const room=grp('room'),cab=grp('cables');const P_={};
+  PARTS.forEach(p=>P_[p.id]=grp(p.id));
+  // floor + cable tray
+  add(room,new THREE.PlaneGeometry(9,6),mat.floor,-.5,0,.2,[-Math.PI/2,0,0]);
+  [[-.06],[.06]].forEach(([dz])=>box(room,3.05,.025,.012,mat.rail,-.05,2.5,dz-.05));
+  inst(room,new THREE.BoxGeometry(.01,.012,.13),mat.rail,[...Array(26)].map((_,i)=>[-1.55+i*.12,2.51,-.05]));
+  [-1.5,.3].forEach(x=>cyl(room,.008,.5,mat.rail,x,2.52,-.05,8));
+
+  /* ---------- workstation (QAOA program) ---------- */
+  const ws=P_.qaoa,dx=-3.0,dz=.55;
+  box(ws,1.3,.03,.72,mat.desk,dx,.72,dz);[[-.6,-.32],[.6,-.32],[-.6,.32],[.6,.32]].forEach(([a,b])=>box(ws,.04,.72,.04,mat.steel,dx+a,0,dz+b));
+  box(ws,.26,.012,.2,mat.steel,dx,.75,dz-.18);cyl(ws,.02,.18,mat.steel,dx,.76,dz-.2,16);
+  rbox(ws,.7,.42,.03,.01,mat.black,dx,.9,dz-.2);add(ws,new THREE.PlaneGeometry(.665,.4),mat.screen,dx,1.111,dz-.183);
+  rbox(ws,.44,.018,.14,.006,mat.dark,dx,.75,dz+.12);inst(ws,new THREE.BoxGeometry(.022,.006,.022),M('#2b2e34',{roughness:.5}),[...Array(60)].map((_,i)=>[dx-.2+(i%15)*.028,.77,dz+.07+Math.floor(i/15)*.028]),{ray:false});
+  rbox(ws,.07,.025,.11,.012,mat.dark,dx+.34,.75,dz+.12);
+  rbox(ws,.21,.46,.45,.012,mat.dark,dx+.5,0,dz);box(ws,.004,.3,.004,glowM(COL.dig,2.5),dx+.39,.08,dz+.226);
+  const tf=fan(.12);tf.g.position.set(dx+.5,.36,dz+.227);ws.add(tf.g);R.towerFan=tf.rotor;
+
+  /* ---------- racks ---------- */
+  [RA,RB].forEach(rx=>{const H=1.4;
+    [[-.29,-.3],[.29,-.3],[-.29,.3],[.29,.3]].forEach(([a,b])=>box(room,.035,H,.035,mat.rack,rx+a,.06,b-.06));
+    [.06,.06+H-.03].forEach(y=>{box(room,.6,.03,.035,mat.rack,rx,y,-.36);box(room,.6,.03,.035,mat.rack,rx,y,.24)});
+    box(room,.6,.03,.62,mat.rack,rx,.06+H,-.06);box(room,.004,H-.06,.56,M('#16181b',{metalness:.5,roughness:.5}),rx-.3,.09,-.06);
+    [-.25,.25].forEach(a=>box(room,.018,H,.012,mat.rail,rx+a,.06,.215));
+    inst(room,new THREE.BoxGeometry(.006,.008,.004),mat.black,[...Array(90)].map((_,i)=>[rx+(i%2?.25:-.25),.1+Math.floor(i/2)*.0296,.222]),{ray:false});
+    [[-.25,-.33],[.25,-.33],[-.25,.21],[.25,.21]].forEach(([a,b])=>{cyl(room,.022,.025,mat.black,rx+a,.012,b,16,[Math.PI/2,0,0]);box(room,.02,.03,.02,mat.steel,rx+a,.03,b)});
+    // blank + vent panels + PDU at the bottom
+    box(room,.483,4*U,.006,M('#1b1e23',{metalness:.6,roughness:.45}),rx,.1,RZ);
+    inst(room,new THREE.BoxGeometry(.006,.02,.004),mat.black,[...Array(28)].map((_,i)=>[rx-.2+i*.015,.15,RZ+.004]),{ray:false});
+    box(room,.483,U,.006,mat.black,rx,.1+4*U+.002,RZ);
+    inst(room,new THREE.BoxGeometry(.018,.012,.004),mat.white,[...Array(8)].map((_,i)=>[rx-.15+i*.04,.1+4.5*U,RZ+.004]),{ray:false});
+  });
+  // rack modules: each a part that slides out
+  function mod(id,rx,yTop,u,title,sub,{sma=0,leds=4,knobs=0,lcd=null,grid=0}={}){const g=P_[id],h=u*U,y0=yTop-h;
+    box(g,.44,h-.003,.5,mat.chassis,rx,y0+.0015,RZ-.26);
+    box(g,.483,h-.002,.006,M('#fff',{map:panel(title,sub,u,{lcd,ports:sma}),metalness:.6,roughness:.38}),rx,y0+.001,RZ);
+    [-.215,.215].forEach(a=>tube(g,[[rx+a,y0+h*.25,RZ+.003],[rx+a,y0+h*.25,RZ+.03],[rx+a,y0+h*.75,RZ+.03],[rx+a,y0+h*.75,RZ+.003]],.004,mat.steel,20));
+    const pos=[];for(let i=0;i<sma;i++){const two=sma>8,c=two?i%8:i,r=two?(i<8?0:1):0;pos.push([rx-.483/2+(two?.65:.645)*.483+c*.483*(two?.04:.043),y0+h*(two?(r?.44:.86):.78),RZ+.012])}
+    R.sma[id]=pos.map(p=>new THREE.Vector3(...p));
+    if(sma){inst(g,new THREE.CylinderGeometry(.0048,.0048,.016,6),mat.nickel,pos.map(p=>[p[0],p[1],p[2],Math.PI/2,0,0]));inst(g,new THREE.CylinderGeometry(.0016,.0016,.018,8),mat.gold,pos.map(p=>[p[0],p[1],p[2]+.001,Math.PI/2,0,0]),{ray:false})}
+    for(let i=0;i<leds;i++){const m=box(g,.006,.004,.003,glowM(i===0?'#38ff6a':ACC,2.4),rx-.2+.05+i*.012,y0+h*.12,RZ+.003);R.leds.push(m)}
+    for(let i=0;i<knobs;i++){cyl(g,.012,.016,mat.alu,rx+.05+i*.04,y0+h*.5,RZ+.003+.008,24,[Math.PI/2,0,0]).position.z=RZ+.011}
+    cyl(g,.006,.006,M('#d33',{roughness:.4}),rx+.2,y0+h*.5,RZ+.006,16,[Math.PI/2,0,0]).position.z=RZ+.006;
+    if(grid){const L=[];for(let i=0;i<grid;i++)L.push([rx-.04+(i%16)*.011,y0+h*.3+Math.floor(i/16)*.012,RZ+.005]);
+      const im=inst(g,new THREE.BoxGeometry(.006,.006,.003),M('#fff',{roughness:.4}),L,{ray:false});
+      for(let i=0;i<grid;i++)im.setColorAt(i,new THREE.Color(Math.random()<.5?COL.ro:'#1a2a20'));R.fpgaGrid=im}
+    return y0}
+  let y=1.36;
+  y=mod('clock',RA,y,2,'C-10 REFERENCE','10 MHz · 1 GHz · triggers',{sma:6,lcd:['10.000 000 MHz','LOCKED  ±0.1 ppb'],knobs:1});y-=.004;
+  y=mod('fpga',RA,y,4,'SEQ-8 FPGA SEQUENCER','Pulse schedule · real-time feedback',{sma:4,leds:6,grid:64});y-=.004;
+  y=mod('dac',RA,y,4,'AWG-16 PULSE GENERATOR','16 ch · 2.4 GS/s · 16 bit DAC',{sma:16,lcd:['DRAG σ 6 ns','I/Q  2.4 GS/s']});y-=.004;
+  y=mod('lo',RA,y,3,'LO-4 SIGNAL SOURCE','4 ch · 2–18 GHz · low phase noise',{sma:4,lcd:['LO1 4.900 GHz','LO2 7.000 GHz'],knobs:2});y-=.004;
+  y=mod('mixer',RA,y,2,'IQM-8 UPCONVERTER','8 ch IQ mixers · LO in · RF out',{sma:8});
+  y=1.36;
+  y=mod('flux',RB,y,3,'DC-8 FLUX BIAS','8 ch · 18 bit · fast pulse',{sma:8,lcd:['Φ0  +0.000','CZ 60 ns']});y-=.004;
+  y=mod('pump',RB,y,2,'PMP-1 PUMP SOURCE','TWPA pump · 6.9 GHz',{sma:2,lcd:['6.900 GHz','−4.0 dBm'],knobs:1});y-=.004;
+  y=mod('rtamp',RB,y,2,'RTA-4 AMPLIFIERS','Room-temperature LNAs · +30 dB',{sma:8});y-=.004;
+  y=mod('downconv',RB,y,3,'IQD-4 DOWNCONVERTER','Readout RF → IF · IQ demod',{sma:6});y-=.004;
+  y=mod('adc',RB,y,4,'DIG-8 DIGITIZER','8 ch · 4 GS/s · 14 bit ADC',{sma:8,leds:6,lcd:['SHOTS 1000','F 98.6 %']});
+
+  /* ---------- helium compressor + pulse-tube head ---------- */
+  const cp=P_.compressor,cx=-.3,cz=1.05;
+  rbox(cp,.52,.7,.56,.02,M('#e4e6e9',{metalness:.4,roughness:.4}),cx,0,cz);
+  add(cp,new THREE.PlaneGeometry(.48,.66),M('#fff',{map:compTex,roughness:.45,metalness:.3}),cx,.35,cz+.2805);
+  [[-.15],[.15]].forEach(([o])=>{cyl(cp,.025,.05,mat.steel,cx+o,.7,cz-.1,16)});
+  inst(cp,new THREE.CylinderGeometry(.03,.03,.008,20),mat.black,[[cx-.25,.06,cz+.1,0,0,Math.PI/2],[cx-.25,.06,cz-.1,0,0,Math.PI/2],[cx+.25,.06,cz+.1,0,0,Math.PI/2],[cx+.25,.06,cz-.1,0,0,Math.PI/2]]);
+  const hoseTex=ctex(64,256,(x,w,h)=>{for(let i=0;i<32;i++){x.fillStyle=i%2?'#888':'#fff';x.fillRect(0,i*8,w,8)}},{srgb:false});hoseTex.wrapS=hoseTex.wrapT=THREE.RepeatWrapping;hoseTex.repeat.set(40,1);
+  const hm=M('#c8ccd2',{metalness:1,roughness:.3,bumpMap:hoseTex,bumpScale:3});
+  R.hoseA=tube(cp,[[cx-.15,.72,cz-.1],[cx-.1,1.2,cz-.2],[.4,2.2,.3],[1.2,2.55,.1],[FX+.12,2.42,-.12]],.018,hm,160);
+  R.hoseB=tube(cp,[[cx+.15,.72,cz-.1],[cx+.25,1.1,cz-.2],[.6,2.1,.35],[1.3,2.5,.15],[FX+.18,2.38,-.08]],.018,hm,160);
+  cyl(cp,.06,.3,mat.steel,FX+.15,2.06,-.12,32);cyl(cp,.075,.04,mat.alu,FX+.15,2.36,-.12,32);rbox(cp,.1,.08,.1,.01,mat.dark,FX+.15,2.4,-.12);
+  cyl(cp,.03,.36,mat.steel,FX+.1,1.7,-.12,20);cyl(cp,.02,.25,mat.copper,FX+.18,1.45,-.12,16);
+
+  /* ---------- gas handling system ---------- */
+  const gh=P_.ghs,gx=.25,gz=-1.1;
+  rbox(gh,.9,1.5,.55,.015,M('#d9dce1',{metalness:.5,roughness:.4}),gx,0,gz);
+  add(gh,new THREE.PlaneGeometry(.86,1.46),M('#fff',{map:ghsTex,metalness:.3,roughness:.45}),gx,.75,gz+.2755);
+  [[-.25,.58],[0,.58],[.25,.58]].forEach(([a,b])=>{cyl(gh,.05,.03,mat.steel,gx+a,b,gz+.276,32,[Math.PI/2,0,0]).position.z=gz+.29;add(gh,new THREE.CircleGeometry(.045,32),M('#fff',{map:dialTex,roughness:.3}),gx+a,b,gz+.306)});
+  inst(gh,new THREE.CylinderGeometry(.012,.012,.02,16),M('#d22',{roughness:.4}),[[gx-.3,.4,gz+.29,Math.PI/2],[gx-.1,.4,gz+.29,Math.PI/2],[gx+.1,.4,gz+.29,Math.PI/2],[gx+.3,.4,gz+.29,Math.PI/2]]);
+  R.still=tube(gh,[[gx-.2,1.5,gz],[gx-.2,1.9,gz],[.6,2.25,-.6],[1.15,2.3,-.3],[FX-.12,2.25,-.12],[FX-.12,2.05,-.12]],.035,mat.steel,120);
+  R.ghsLine=tube(gh,[[gx+.2,1.5,gz],[gx+.2,1.8,gz],[.9,2.2,-.55],[FX-.02,2.2,-.18],[FX-.02,2.05,-.18]],.01,mat.steel,100);
+  cyl(gh,.06,.05,mat.steel,gx-.2,1.5,gz,24);
+
+  /* ---------- fridge frame + top plate (room-level) ---------- */
+  R.frame=new THREE.Group();room.add(R.frame);
+  [[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]].forEach(([a,b])=>box(R.frame,.05,2.62,.05,mat.alu,FX+a,0,FZ+b));
+  [2.58,.02].forEach(yy=>[[0,-.5,1.05,.05],[0,.5,1.05,.05],[-.5,0,.05,1.05],[.5,0,.05,1.05]].forEach(([a,b,w,d])=>box(R.frame,w,.045,d,mat.alu,FX+a,yy,FZ+b)));
+  [[0,-.5,1.05,.05],[0,.5,1.05,.05]].forEach(([a,b,w,d])=>box(R.frame,w,.06,d,mat.alu,FX+a,2.03,FZ+b));
+  box(R.frame,1.05,.04,.08,mat.alu,FX,2.03,FZ);
+  cyl(R.frame,.42,.035,mat.steel,FX,2.02,FZ,72);
+  inst(R.frame,new THREE.CylinderGeometry(.008,.008,.012,6),mat.nickel,[...Array(24)].map((_,i)=>{const a=i/24*Math.PI*2;return [FX+Math.sin(a)*.39,2.06,FZ+Math.cos(a)*.39]}),{ray:false});
+  [[-.08,-.06],[0,-.08],[.08,-.06]].forEach(([a,b])=>cyl(R.frame,.03,.05,mat.steel,FX+a,2.055,FZ+b,20));
+
+  /* ---------- vacuum can + radiation shields (cut away) ---------- */
+  const vc=P_.vacuum;
+  cutCan(vc,.36,.35,2.0,mat.can,2.1);cutCan(vc,.325,.5,1.93,mat.shield50,2.3);cutCan(vc,.29,.62,1.68,mat.shield4,2.5);cutCan(vc,.255,.74,1.43,mat.shieldS,2.7);
+  add(vc,new THREE.TorusGeometry(.365,.012,10,96),mat.steel,FX,2.0,FZ,[Math.PI/2,0,0]);
+  inst(vc,new THREE.CylinderGeometry(.006,.006,.02,6),mat.nickel,[...Array(18)].map((_,i)=>{const a=1.05+i/17*(Math.PI*2-2.1);return [FX+Math.sin(a)*.372,1.985,FZ+Math.cos(a)*.372]}),{ray:false});
+  R.shields=vc.children.slice(0);
+
+  /* ---------- dilution unit: plates, G10 supports, still, heat exchanger, mixing chamber ---------- */
+  const dl=P_.dilution;R.plates=[];
+  PL.forEach(([py,pr],i)=>{const p=cyl(dl,pr,.014,mat.gold.clone(),FX,py-.007,FZ,72);R.plates.push(p);
+    add(dl,new THREE.TorusGeometry(pr,.004,8,72),mat.gold,FX,py,FZ,[Math.PI/2,0,0]);
+    const prev=i?PL[i-1]:[2.02,.3];for(let k=0;k<3;k++){const a=k*2.094+.4;const A=[FX+Math.sin(a)*prev[1]*.8,prev[0],FZ+Math.cos(a)*prev[1]*.8],B=[FX+Math.sin(a)*pr*.8,py,FZ+Math.cos(a)*pr*.8];tube(dl,[A,B],.008,i<2?mat.g10:mat.g10,4)}});
+  cyl(dl,.045,.09,mat.copper,FX,1.33,FZ,32);
+  const hx=new THREE.Curve();hx.getPoint=(t,o=new THREE.Vector3())=>o.set(FX+Math.cos(t*Math.PI*16)*.03,1.32-t*.2,FZ+Math.sin(t*Math.PI*16)*.03);add(dl,new THREE.TubeGeometry(hx,320,.004,6),mat.copper);
+  cyl(dl,.05,.06,mat.copper,FX,1.065,FZ,32);
+  inst(dl,new THREE.BoxGeometry(.012,.004,.03),mat.copper,[...Array(12)].map((_,i)=>{const a=i/12*Math.PI*2;return [FX+Math.sin(a)*.17,1.07,FZ+Math.cos(a)*.17,0,a,0]}),{ray:false});
+
+  /* ---------- coax lines with attenuators + filters ---------- */
+  const ln=P_.lines;R.lineCurves=[];
+  const LX=[-.075,-.045,-.015,.015,.045,.075];
+  LX.forEach((o,k)=>{const pts=[[FX+o,2.04,FZ-.07]];PL.forEach(([py],i)=>{pts.push([FX+o,py+.012,FZ-.07]);pts.push([FX+o*.9+.01*Math.sin(i+k),py-.12,FZ-.06])});pts.pop();pts.push([FX+o*.4,.98,FZ-.02],[FX+o*.25,.9,FZ]);
+    const c=curve(pts,.3);tube(ln,c,.0026,mat.coax,200);R.lineCurves.push(c);
+    PL.slice(1).forEach(([py],i)=>{cyl(ln,.0055,.022,mat.gold,FX+o,py-.03,FZ-.07,12)})});
+  inst(ln,new THREE.BoxGeometry(.012,.02,.012),M('#c8a44f',{metalness:1,roughness:.3}),LX.map(o=>[FX+o,1.02,FZ-.065]));
+
+  /* ---------- sample package: cold finger, mu-metal can, chip ---------- */
+  const sp=P_.sample;
+  cyl(sp,.012,.14,mat.copper,FX,.92,FZ,20);
+  rbox(sp,.11,.07,.025,.004,mat.copper,FX,.84,FZ);
+  add(sp,new THREE.PlaneGeometry(.085,.05),M('#fff',{map:pcbTex,roughness:.4,clearcoat:.5}),FX,.875,FZ+.0126);
+  add(sp,new THREE.PlaneGeometry(.022,.022),M('#fff',{map:chipTex,roughness:.25,metalness:.3}),FX,.875,FZ+.0128);
+  R.qubits=[...Array(5)].map((_,i)=>{const a=i/5*Math.PI*2-Math.PI/2;return add(sp,new THREE.SphereGeometry(.0016,10,8),glowM(ACC,2),FX+Math.cos(a)*.006,.875-Math.sin(a)*.006,FZ+.0135)});
+  inst(sp,new THREE.CylinderGeometry(.003,.003,.012,6),mat.gold,[...Array(6)].map((_,i)=>[FX-.045+i*.018,.912,FZ]));
+  const mu=new THREE.Group();sp.add(mu);
+  add(mu,new THREE.CylinderGeometry(.075,.075,.2,48,1,true,.9,Math.PI*2-1.8),mat.mu,FX,.83,FZ);
+  add(mu,new THREE.CircleGeometry(.075,48,.9-Math.PI/2,Math.PI*2-1.8),mat.mu,FX,.73,FZ,[-Math.PI/2,0,0]);
+
+  /* ---------- TWPA + circulators on the MXC plate; HEMT on the 4 K plate ---------- */
+  const tw=P_.twpa;
+  rbox(tw,.05,.018,.03,.004,mat.gold,FX+.11,1.06,FZ+.04);add(tw,new THREE.BoxGeometry(.04,.002,.018),M('#14161a',{roughness:.3}),FX+.11,1.0795,FZ+.04);
+  inst(tw,new THREE.CylinderGeometry(.009,.009,.012,24),M('#2c2f35',{metalness:.7,roughness:.3}),[[FX+.05,1.066,FZ+.08],[FX+.075,1.066,FZ+.1],[FX+.16,1.066,FZ+.02]]);
+  R.roIn=curve([[FX+.01,.9,FZ+.01],[FX+.06,.98,FZ+.06],[FX+.09,1.07,FZ+.06],[FX+.13,1.07,FZ+.05],[FX+.16,1.1,FZ+.02],[FX+.17,1.3,FZ+.0],[FX+.18,1.5,FZ+.0],[FX+.16,1.72,FZ+.02]],.3);
+  tube(tw,R.roIn,.003,mat.copper,160);
+  R.pumpIn=curve([[FX+.2,2.04,FZ-.1],[FX+.21,1.7,FZ-.05],[FX+.19,1.3,FZ+.0],[FX+.15,1.09,FZ+.05],[FX+.12,1.075,FZ+.045]],.3);tube(tw,R.pumpIn,.0026,M('#e8a0c0',{metalness:.8,roughness:.3}),120);
+  const hm2=P_.hemt;
+  rbox(hm2,.06,.025,.04,.005,mat.amp,FX+.16,1.71,FZ+.04);inst(hm2,new THREE.CylinderGeometry(.004,.004,.014,6),mat.nickel,[[FX+.13,1.723,FZ+.04,0,0,Math.PI/2],[FX+.19,1.723,FZ+.04,0,0,Math.PI/2]]);
+  add(hm2,new THREE.PlaneGeometry(.05,.03),M('#fff',{map:label(['HEMT','+40 dB · 4 K'],{w:256,h:160,bg:'#2d4a7a',fg:'#e8eef8',sizes:[64,28]}),roughness:.4}),FX+.16,1.7355,FZ+.04,[-Math.PI/2,0,0]);
+  R.roUp=curve([[FX+.19,1.72,FZ+.04],[FX+.2,1.85,FZ+.0],[FX+.12,2.04,FZ-.1]],.3);tube(hm2,R.roUp,.003,mat.copper,40);
+
+  /* ---------- cables: rack fronts → tray → fridge top, clock jumpers, ethernet ---------- */
+  const S=R.sma,v3=(a)=>a.toArray();
+  const F=(x,y,z)=>[x,y,z];
+  const route=(from,lane,toFridge=true)=>{const a=v3(from),ox=lane*.012;const pts=[a,[a[0],a[1],a[2]+.05],[RB+.27+ox*.3,a[1]+.02,RZ+.06],[RB+.33,1.45,.18+ox],[RB+.33,2.2,.0+ox],[-.6,2.52,-.05+ox*.4],[.6,2.52,-.05+ox*.4],[FX-.25,2.45,-.05+ox*.3],[FX-.12+ox,2.12,-.07],[FX-.12+ox*2,2.05,-.07]];return toFridge?pts:pts.reverse()};
+  const CAB=[];const cable=(pts,col,flowCol,parts,{r=.0035,dir=1,dots=4}={})=>{const c=curve(pts,.35);tube(cab,c,r,sleeve(col),Math.max(40,pts.length*24));CAB.push({c,col:flowCol||col,parts,dir,dots});return c};
+  // clock jumpers (yellow)
+  [['fpga',3],['dac',15],['lo',3],['adc',7],['downconv',5],['flux',7]].forEach(([id,k],i)=>{const a=v3(S.clock[i]),b=v3(S[id][k]);const mid=[(a[0]+b[0])/2,Math.min(a[1],b[1])-.05-i*.01,RZ+.09+i*.006];cable([a,[a[0],a[1],a[2]+.03],mid,[b[0],b[1],b[2]+.03],b],COL.clk,null,['clock',id],{dots:3})});
+  cable([v3(S.dac[0]),[S.dac[0].x,S.dac[0].y,RZ+.05],[S.mixer[0].x,S.mixer[0].y,RZ+.05],v3(S.mixer[0])],COL.drv,null,['dac','mixer']);
+  cable([v3(S.dac[1]),[S.dac[1].x,S.dac[1].y,RZ+.06],[S.mixer[1].x,S.mixer[1].y,RZ+.06],v3(S.mixer[1])],COL.drv,null,['dac','mixer']);
+  cable([v3(S.lo[0]),[S.lo[0].x,S.lo[0].y,RZ+.04],[S.mixer[2].x,S.mixer[2].y+.01,RZ+.04],v3(S.mixer[2])],COL.drv,null,['lo','mixer']);
+  cable([v3(S.lo[1]),[S.lo[1].x+.05,S.lo[1].y,RZ+.08],[RB-.1,S.downconv[2].y,RZ+.08],v3(S.downconv[2])],COL.ro,null,['lo','downconv']);
+  cable(route(S.mixer[7],0),COL.drv,null,['mixer','lines','dac'],{dots:6});
+  cable(route(S.flux[0],1),COL.flx,null,['flux','lines'],{dots:6});
+  cable(route(S.pump[0],2),COL.pmp,null,['pump','twpa'],{dots:6});
+  cable(route(S.rtamp[0],3,false),COL.ro,null,['rtamp','hemt'],{dots:6});
+  cable([v3(S.rtamp[4]),[S.rtamp[4].x,S.rtamp[4].y,RZ+.05],[S.downconv[0].x,S.downconv[0].y,RZ+.05],v3(S.downconv[0])],COL.ro,null,['rtamp','downconv']);
+  cable([v3(S.downconv[1]),[S.downconv[1].x,S.downconv[1].y,RZ+.05],[S.adc[0].x,S.adc[0].y,RZ+.05],v3(S.adc[0])],COL.ro,null,['downconv','adc']);
+  cable([[dx+.5,.12,dz-.23],[dx+.5,.006,dz-.4],[-2.2,.006,.0],[RA-.1,.006,.45],[RA-.05,.2,RZ+.08],[S.fpga[0].x,S.fpga[0].y,RZ+.05],v3(S.fpga[0])],COL.dig,null,['qaoa','fpga'],{r:.004,dots:5});
+  cable([v3(S.adc[3]),[S.adc[3].x,S.adc[3].y,RZ+.07],[RB,.2,RZ+.12],[RA,.006,.5],[-2.2,.006,.1],[dx+.48,.006,dz-.42],[dx+.48,.14,dz-.23]],COL.dig,null,['adc','qaoa'],{r:.004,dots:5});
+  // internal fridge paths for flows
+  const inside=[];R.lineCurves.forEach((c,k)=>inside.push({c,col:k<3?COL.drv:k<5?COL.flx:COL.drv,parts:['lines','sample','dilution'],dir:1,dots:3}));
+  inside.push({c:R.roIn,col:COL.ro,parts:['twpa','sample','hemt'],dir:1,dots:5},{c:R.roUp,col:COL.ro,parts:['hemt','twpa'],dir:1,dots:3},{c:R.pumpIn,col:COL.pmp,parts:['pump','twpa'],dir:1,dots:4});
+  inside.push({c:R.hoseA,col:COL.he,parts:['compressor'],dir:1,dots:6,off:.03},{c:R.hoseB,col:COL.he,parts:['compressor'],dir:-1,dots:6,off:.03},{c:R.still,col:COL.he,parts:['ghs','dilution'],dir:-1,dots:6,off:.05},{c:R.ghsLine,col:COL.he,parts:['ghs','dilution'],dir:1,dots:5,off:.02});
+  R.paths=CAB.concat(inside);
+  return model;
+}
+
+/* ================= widget helpers ================= */
+const probe=$('#probe');
+const col=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
+const pal=()=>({ink:col('--ink'),mute:col('--mute'),acc:col('--acc'),line:col('--line')});
+function prep(c,h){const d=devicePixelRatio||1,w=c.clientWidth||360;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}c.style.height=h+'px';const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);x.font='12px Inter,sans-serif';return [x,w]}
+const sl=(id,label,min,max,step,val)=>`<label class="sl"><span>${label}<b id="${id}v"></b></span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></label>`;
+function axes(x,w,h,c,xl,yl){x.strokeStyle=c.line;x.lineWidth=1;x.beginPath();x.moveTo(34,8);x.lineTo(34,h-22);x.lineTo(w-8,h-22);x.stroke();x.fillStyle=c.mute;x.textAlign='right';x.fillText(xl,w-8,h-6);x.save();x.translate(12,(h-22)/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText(yl,0,0);x.restore()}
+function plot(x,w,h,f,x0,x1,y0,y1,color,lw=2.5){const X=v=>34+(v-x0)/(x1-x0)*(w-44),Y=v=>h-22-(v-y0)/(y1-y0)*(h-34);x.strokeStyle=color;x.lineWidth=lw;x.beginPath();for(let i=0;i<=200;i++){const v=x0+(x1-x0)*i/200,yy=Math.max(y0,Math.min(y1,f(v)));i?x.lineTo(X(v),Y(yy)):x.moveTo(X(v),Y(yy))}x.stroke();return [X,Y]}
+const dot=(x,px,py,c,r=5)=>{x.fillStyle=c;x.beginPath();x.arc(px,py,r,0,7);x.fill()};
+const bars=rows=>rows.map(([l,v,c,t])=>`<div class="bar"><span>${l}</span><i style="--w:${Math.max(0,Math.min(100,v)).toFixed(1)}%;--c:${c}"></i><b>${t}</b></div>`).join('');
+const erf=x=>{const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x<0?-y:y};
+const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+const rot=(v,n,a)=>{const c=Math.cos(a),s=Math.sin(a),d=v[0]*n[0]+v[1]*n[1]+v[2]*n[2],x=[n[1]*v[2]-n[2]*v[1],n[2]*v[0]-n[0]*v[2],n[0]*v[1]-n[1]*v[0]];return v.map((vi,i)=>vi*c+x[i]*s+n[i]*d*(1-c))};
+function temps(t){const a=50+250*Math.exp(-t/4),b=4+296*Math.exp(-t/6),b20=4+296*Math.exp(-20/6);return [a,b,...[.8,.1,.01].map(T=>t<20?b:T+(b20-T)*Math.exp(-(t-20)/1.2))]}
+const fmtT=v=>v>=1?v.toFixed(v<10?1:0)+' K':(v*1000).toFixed(0)+' mK';
+function iqWidget(el,G,{sig0=.2,sigOff=.55,toggleLabel='TWPA',key='twpa',intSlider=false}){
+  let pts=[];el.innerHTML=`<canvas id="rc"></canvas><div class="row2"><button class="chip" id="ramp">${toggleLabel}</button><button class="chip pri" id="rshot">Measure 300 shots</button></div>${intSlider?sl('ri','Integration time',100,2000,50,600):''}<p class="big" id="ro"></p><p class="note" id="rin"></p>`;
+  const sig=()=>{let s=world[key]?sig0:sigOff;if(intSlider)s*=Math.sqrt(600/+$('#ri').value);return s};
+  const T1=60e3,decay=()=>intSlider?(+$('#ri').value)/T1:0;
+  const shoot=()=>{const s=sig(),p=P1(),dc=decay();pts=[...Array(300)].map(()=>{let one=Math.random()<p,x0=one?.6:-.6;if(one&&Math.random()<dc*4){x0=.6-1.2*Math.random()}return [x0+s*gauss(),s*gauss()]});world.burst.ro=2;draw()};
+  const draw=()=>{const c=pal(),h=190,[x,w]=prep($('#rc'),h),s=sig(),cx=w/2,cy=h/2-6,Sx=Math.min(w/2.2,h/1.9)*.62;
+    x.strokeStyle=c.line;x.beginPath();x.moveTo(12,cy);x.lineTo(w-12,cy);x.moveTo(cx,10);x.lineTo(cx,h-24);x.stroke();
+    pts.forEach(([i,q])=>{x.fillStyle=i>0?c.acc:c.mute;x.globalAlpha=.7;x.beginPath();x.arc(cx+i*Sx,cy-q*Sx,2.2,0,7);x.fill()});x.globalAlpha=1;
+    x.fillStyle=c.mute;x.textAlign='left';x.fillText('reads 0  (I →)',14,h-8);x.textAlign='right';x.fillText('reads 1',w-14,h-8);
+    const n1=pts.filter(p=>p[0]>0).length,F=.5*(1+erf(.6/s/Math.SQRT2))-decay()*1.2;
+    $('#ro').textContent=`${pts.length-n1} read 0 · ${n1} read 1 · fidelity ${(F*100).toFixed(1)}%`;
+    $('#rin').textContent=`Qubit going in: ${(P1()*100).toFixed(0)}% chance of 1 (set it on the Sample package).`;
+    $('#ramp').setAttribute('aria-pressed',!!world[key]);if(intSlider)$('#riv').textContent=$('#ri').value+' ns'};
+  $('#ramp').onclick=()=>{world[key]=!world[key];shoot()};$('#rshot').onclick=shoot;if(intSlider)$('#ri').oninput=shoot;shoot()}
+
+/* ================= PARTS (in the order one shot travels) ================= */
+const SEC=['Problem & algorithm','Control & readout electronics','Cryostat'];
+const SL=[0,0,.34];
+const PARTS=[
+ {id:'qaoa',sec:0,name:'The QAOA program',info:'Max-Cut asks: split the nodes into two groups so that as many edges as possible cross between them. QAOA mixes all answers, then two angles (γ, β) steer the odds toward good cuts. A classical optimizer tunes the angles.',
+  specs:[['Algorithm','QAOA, depth p = 1'],['Qubits','5 (one per node)'],['Shots per angle','1,000']],
+  widget(el,G){
+   el.innerHTML=`<canvas id="qg"></canvas><canvas id="qh" style="margin-top:8px"></canvas>${sl('qgm','γ (cost angle)',0,3.14,.01,Q.g)}${sl('qbt','β (mixer angle)',0,1.57,.01,Q.b)}<div class="row2"><button class="chip pri" id="qopt">Optimize angles</button><button class="chip" id="qrnd">New random graph</button></div><p class="big" id="qo"></p><div id="qb"></div><p class="note">Click two nodes to add or remove an edge. The workstation screen updates live.</p>`;
+   let sel=-1;const pos=(i,w,h)=>{const a=i/5*Math.PI*2-Math.PI/2;return [w/2+Math.cos(a)*h*.33,h/2+12+Math.sin(a)*h*.33]};
+   const draw=()=>{const c=pal(),r=qaoa(Q.g,Q.b),mc=maxCut(),best=[...r.p].map((p,z)=>[p,z]).sort((a,b)=>b[0]-a[0])[0][1];
+    let [x,w]=prep($('#qg'),180);const h=180;
+    Q.E.forEach(([i,j])=>{const [a,b]=pos(i,w,h),[cc,d]=pos(j,w,h),cut=((best>>i)^(best>>j))&1;x.strokeStyle=cut?COL.drv:c.line;x.lineWidth=cut?4:2;x.beginPath();x.moveTo(a,b);x.lineTo(cc,d);x.stroke()});
+    for(let i=0;i<5;i++){const [a,b]=pos(i,w,h);dot(x,a,b,(best>>i)&1?COL.dig:'#e6edf3',16);if(i===sel){x.strokeStyle=ACC;x.lineWidth=3;x.beginPath();x.arc(a,b,20,0,7);x.stroke()}x.fillStyle='#0d1117';x.font='700 12px Inter';x.textAlign='center';x.fillText('q'+i,a,b+4)}
+    x.fillStyle=c.mute;x.textAlign='left';x.font='12px Inter';x.fillText(`most likely: ${best.toString(2).padStart(5,'0')} (cuts ${cutVal(best,Q.E)} of ${Q.E.length})`,10,16);
+    [x,w]=prep($('#qh'),150);const H=150,cw=(w-44)/GN,ch=(H-34)/GN;
+    for(let i=0;i<GN;i++)for(let j=0;j<GN;j++){const v=Q.grid[i][j]/mc;x.fillStyle=`hsl(${230-v*40} ${50+v*40}% ${10+v*52}%)`;x.fillRect(34+i*cw,H-22-(j+1)*ch,cw+.5,ch+.5)}
+    dot(x,34+Q.g/GR[0]*(w-44),H-22-Q.b/GR[1]*(H-34),'#fff',5);x.fillStyle=c.mute;x.textAlign='right';x.fillText('γ →',w-8,H-6);x.save();x.translate(12,(H-22)/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText('β',0,0);x.restore();
+    $('#qgmv').textContent=Q.g.toFixed(2);$('#qbtv').textContent=Q.b.toFixed(2);
+    $('#qo').textContent=`Expected cut ${r.e.toFixed(2)} of best ${mc} · approximation ratio ${(r.e/mc).toFixed(3)}`;
+    $('#qb').innerHTML=bars([...r.p].map((p,z)=>[p,z]).sort((a,b)=>b[0]-a[0]).slice(0,4).map(([p,z])=>[z.toString(2).padStart(5,'0'),p*300,cutVal(z,Q.E)===mc?COL.ro:COL.dig,`${(p*100).toFixed(1)}%`]));
+    drawMonitor()};
+   el.oninput=()=>{Q.g=+$('#qgm').value;Q.b=+$('#qbt').value;draw()};
+   $('#qg').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),w=r.width,mx=e.clientX-r.left,my=e.clientY-r.top;for(let i=0;i<5;i++){const [a,b]=pos(i,w,180);if(Math.hypot(mx-a,my-b)<20){if(sel<0)sel=i;else{if(sel!==i){const k=Q.E.findIndex(([p,q])=>(p===sel&&q===i)||(p===i&&q===sel));k>=0?Q.E.splice(k,1):Q.E.push([sel,i]);landscape()}sel=-1}draw();return}}sel=-1;draw()};
+   $('#qrnd').onclick=()=>{Q.E=[];for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)if(Math.random()<.55)Q.E.push([i,j]);if(!Q.E.length)Q.E.push([0,1]);landscape();draw()};
+   $('#qopt').onclick=()=>{let bi=0,bj=0;for(let i=0;i<GN;i++)for(let j=0;j<GN;j++)if(Q.grid[i][j]>Q.grid[bi][bj]){bi=i;bj=j}
+     const g0=Q.g,b0=Q.b,g1=bi/(GN-1)*GR[0],b1=bj/(GN-1)*GR[1],t0=performance.now();
+     const run=()=>{if(G!==gen)return;const k=Math.min(1,(performance.now()-t0)/1600),e=1-(1-k)**3,wob=Math.sin(k*20)*(1-k)*.15;Q.g=g0+(g1-g0)*e+wob;Q.b=b0+(b1-b0)*e-wob*.5;$('#qgm').value=Q.g;$('#qbt').value=Q.b;world.burst.dig=1.5;draw();if(k<1)requestAnimationFrame(run)};run()};
+   draw()}},
+ {id:'fpga',sec:1,name:'FPGA sequencer',lift:[0,0,.36],info:'Turns the circuit into a timed schedule: which pulse plays on which channel, to the nanosecond. It also runs fast feedback that can’t wait for the computer.',
+  specs:[['Timing resolution','0.4 ns'],['Channels driven','24'],['Feedback latency','About 200 ns']],
+  widget(el,G){
+   el.innerHTML=`<canvas id="fc"></canvas><div class="row2"><button class="chip pri" id="fplay">▶ Play one shot</button><span class="note" id="ft"></span></div><p class="note">Orange: microwave drive · Purple: flux pulses for the two-qubit (ZZ) gates · Green: readout</p>`;
+   const sched=()=>{const L=[];for(let q=0;q<5;q++)L.push([q,0,20,'drv','H']);let t=24;Q.E.forEach(([i,j])=>{L.push([i,t,60,'flx','ZZ'],[j,t,60,'flx','ZZ']);t+=64});for(let q=0;q<5;q++)L.push([q,t,20,'drv','RX']);t+=24;for(let q=0;q<5;q++)L.push([q,t,600,'ro','M']);return [L,t+600]};
+   let ph=-1;const draw=()=>{const [L,T]=sched(),c=pal(),h=170,[x,w]=prep($('#fc'),h),X=t=>40+t/T*(w-50),rh=(h-40)/5;
+    for(let q=0;q<5;q++){x.fillStyle=c.mute;x.textAlign='left';x.fillText('q'+q,8,22+q*rh+rh/2);x.strokeStyle=c.line;x.beginPath();x.moveTo(40,22+q*rh+rh/2);x.lineTo(w-10,22+q*rh+rh/2);x.stroke()}
+    L.forEach(([q,t0,d,k,n])=>{x.fillStyle=COL[k];x.globalAlpha=ph<0||ph>=t0?1:.35;x.fillRect(X(t0),22+q*rh+4,Math.max(2,X(t0+d)-X(t0)),rh-8);x.globalAlpha=1});
+    if(ph>=0){x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(X(ph),14);x.lineTo(X(ph),h-12);x.stroke()}
+    x.fillStyle=c.mute;x.textAlign='right';x.fillText(`${T} ns per shot`,w-10,12);$('#ft').textContent=`${L.length} pulses · ${Q.E.length} ZZ gates`};
+   $('#fplay').onclick=()=>{const [,T]=sched(),t0=performance.now();const run=()=>{if(G!==gen)return;ph=Math.min(T,(performance.now()-t0)/2500*T);const [L]=sched();L.forEach(([q,a,d,k])=>{if(ph>=a&&ph<a+d+30)world.burst[k]=1.2});draw();if(ph<T)requestAnimationFrame(run);else ph=-1};run()};
+   draw()}},
+ {id:'clock',sec:1,name:'Reference clock & triggers',lift:[0,0,.36],info:'Every instrument locks to one 10 MHz reference and starts on the same trigger. If their clocks drift apart, pulses land at the wrong phase and gates go wrong.',
+  specs:[['Reference','10 MHz, ±0.1 ppb'],['Trigger outputs','6'],['Jitter','< 1 ps rms']],
+  widget(el){
+   el.innerHTML=`<canvas id="kc"></canvas>${sl('kj','Clock jitter',0,40,.5,1)}<p class="big" id="ko"></p>`;
+   const draw=()=>{const j=+$('#kj').value,c=pal(),h=150,[x,w]=prep($('#kc'),h);$('#kjv').textContent=j+' ps rms';
+    ['FPGA','AWG','LO','Digitizer'].forEach((n,i)=>{const y=24+i*30;x.fillStyle=c.mute;x.textAlign='left';x.fillText(n,8,y+4);x.strokeStyle=i?COL.clk:'#fff';x.lineWidth=2;x.beginPath();let px=70;x.moveTo(px,y+8);
+      for(let k=0;k<6;k++){const e=70+k*(w-90)/6+(i?gauss()*j*.6:0);x.lineTo(e,y+8);x.lineTo(e,y-6);x.lineTo(e+(w-90)/12,y-6);x.lineTo(e+(w-90)/12,y+8)}x.stroke()});
+    const ph=2*Math.PI*5e9*j*1e-12,inf=ph**2/4;$('#ko').innerHTML=`Phase error at 5 GHz: ${(ph*180/Math.PI).toFixed(2)}° → gate error ≈ ${(inf*100).toExponential(1)}%`;world.burst.clk=1};
+   el.oninput=draw;draw()}},
+ {id:'dac',sec:1,name:'Pulse generators (DACs)',lift:[0,0,.36],info:'Fast digital-to-analog converters draw each pulse sample by sample. A Gaussian envelope on I plus its derivative on Q (DRAG) stops the qubit leaking into its third level.',
+  specs:[['Channels','16'],['Sample rate','2.4 GS/s'],['Resolution','16 bit']],
+  widget(el){
+   el.innerHTML=`<canvas id="dc"></canvas>${sl('ds','Pulse width σ',3,16,.5,6)}${sl('dd','DRAG strength',0,1,.05,.5)}${sl('dr','Sample rate',.6,2.4,.6,2.4)}<p class="big" id="do"></p>`;
+   const draw=()=>{const s=+$('#ds').value,d=+$('#dd').value,sr=+$('#dr').value,T=4*s,c=pal(),h=170,[x,w]=prep($('#dc'),h);$('#dsv').textContent=s+' ns';$('#ddv').textContent=d.toFixed(2);$('#drv').textContent=sr+' GS/s';
+    const I=t=>Math.exp(-((t-T/2)**2)/(2*s*s)),Qf=t=>-d*(t-T/2)/s*I(t)*.8;
+    axes(x,w,h,c,`time (0–${T} ns) →`,'amplitude');const [X,Y]=plot(x,w,h,I,0,T,-1,1.1,COL.drv);plot(x,w,h,Qf,0,T,-1,1.1,COL.flx,2);
+    const n=Math.round(T*sr);for(let k=0;k<=n;k++){const t=k/sr;x.strokeStyle=COL.drv+'88';x.lineWidth=1;x.beginPath();x.moveTo(X(t),Y(0));x.lineTo(X(t),Y(I(t)));x.stroke();dot(x,X(t),Y(I(t)),COL.drv,2.4)}
+    x.fillStyle=COL.drv;x.textAlign='left';x.fillText('I',X(T/2)+6,Y(1)+4);x.fillStyle=COL.flx;x.fillText('Q (DRAG)',X(T*.72),Y(Qf(T*.72))-8);
+    $('#do').textContent=`${n+1} samples · ${T} ns pulse · leakage to |2⟩ ≈ ${(1e-3*(1-d)**2*(6/s)**2*100).toFixed(3)}%`;world.burst.drv=1};
+   el.oninput=draw;draw()}},
+ {id:'lo',sec:1,name:'Local oscillators',lift:[0,0,.36],info:'Steady microwave tones. The DAC’s slow I/Q signal is mixed with the LO, so the pulse lands at LO + IF, right on the qubit’s frequency.',
+  specs:[['Range','2–18 GHz'],['Phase noise','−120 dBc/Hz at 10 kHz'],['Outputs','4']],
+  widget(el){
+   el.innerHTML=`<canvas id="lc"></canvas>${sl('lf','LO frequency',4.5,5.5,.005,4.9)}${sl('li','IF (from the DAC)',-300,300,5,200)}<p class="big" id="lo"></p>`;
+   const fq=5.1;const draw=()=>{const lo=+$('#lf').value,ifm=+$('#li').value/1000,rf=lo+ifm,c=pal(),h=160,[x,w]=prep($('#lc'),h);$('#lfv').textContent=lo.toFixed(3)+' GHz';$('#liv').textContent=Math.round(ifm*1000)+' MHz';
+    const X=f=>34+(f-4.4)/1.2*(w-44),Y=a=>h-22-a*(h-40);axes(x,w,h,c,'frequency 4.4–5.6 GHz →','power');
+    x.setLineDash([4,4]);x.strokeStyle=COL.ro;x.beginPath();x.moveTo(X(fq),10);x.lineTo(X(fq),h-22);x.stroke();x.setLineDash([]);x.fillStyle=COL.ro;x.textAlign='center';x.fillText('qubit 5.100',X(fq),12);
+    [[lo,.12,'LO leak',c.mute],[rf,.9,'drive',COL.drv],[lo-ifm,.06,'image',c.mute]].forEach(([f,a,n,cc])=>{x.strokeStyle=cc;x.lineWidth=4;x.beginPath();x.moveTo(X(f),Y(0));x.lineTo(X(f),Y(a));x.stroke();x.fillStyle=cc;x.fillText(n,X(f),Y(a)-6)});
+    const off=Math.abs(rf-fq)*1000;$('#lo').textContent=off<3?`On resonance: drive at ${rf.toFixed(3)} GHz rotates the qubit.`:`Drive is ${off.toFixed(0)} MHz off the qubit, so it barely responds.`;world.burst.drv=1};
+   el.oninput=draw;draw()}},
+ {id:'mixer',sec:1,name:'IQ upconversion mixers',lift:[0,0,.36],info:'Combine I and Q with the LO to make the real microwave pulse. Imbalance between I and Q creates an unwanted “image” copy that must be calibrated away.',
+  specs:[['Channels','8'],['Image rejection','> 50 dB after calibration'],['LO input','2–18 GHz']],
+  widget(el){
+   el.innerHTML=`<canvas id="mc"></canvas>${sl('ma','Amplitude imbalance',0,20,.5,3)}${sl('mp','Phase error',0,20,.5,2)}<div class="row2"><button class="chip" id="mcal">Auto-calibrate</button></div><p class="big" id="mo"></p>`;
+   const draw=()=>{const e=+$('#ma').value/100,p=+$('#mp').value*Math.PI/180,g=1+e,irr=10*Math.log10((1+2*g*Math.cos(p)+g*g)/Math.max(1e-9,1-2*g*Math.cos(p)+g*g));
+    $('#mav').textContent=(e*100).toFixed(1)+'%';$('#mpv').textContent=(p*180/Math.PI).toFixed(1)+'°';
+    const c=pal(),h=170,[x,w]=prep($('#mc'),h),cx=h/2+10,cy=h/2,Rr=h*.36;x.strokeStyle=c.line;x.beginPath();x.arc(cx,cy,Rr,0,7);x.stroke();
+    x.strokeStyle=COL.drv;x.lineWidth=2.5;x.beginPath();for(let i=0;i<=100;i++){const t=i/100*Math.PI*2,I=Math.cos(t),Qv=g*Math.sin(t+p);i?x.lineTo(cx+I*Rr,cy-Qv*Rr):x.moveTo(cx+I*Rr,cy-Qv*Rr)}x.stroke();
+    x.fillStyle=c.mute;x.textAlign='center';x.fillText('I/Q path',cx,h-6);
+    const bx=h+40,bw=(w-bx-20)/2,s=Math.min(1,Math.max(0,irr/70));[['wanted',1,COL.drv],['image',1-s,c.mute]].forEach(([n,a,cc],i)=>{x.fillStyle=cc;x.fillRect(bx+i*(bw+10),h-22-a*(h-40),bw,a*(h-40));x.fillStyle=c.mute;x.fillText(n,bx+i*(bw+10)+bw/2,h-6)});
+    $('#mo').textContent=`Image rejection: ${Math.min(99,irr).toFixed(1)} dB ${irr>50?'(good)':'(needs calibration)'}`;world.burst.drv=1};
+   $('#mcal').onclick=()=>{$('#ma').value=.5;$('#mp').value=.5;draw()};el.oninput=draw;draw()}},
+ {id:'flux',sec:1,name:'Flux bias sources',lift:[0,0,.36],info:'Each qubit’s frequency can be tuned by magnetic flux through a tiny loop. A fast flux pulse briefly brings two qubits into resonance to make the two-qubit ZZ gate QAOA needs.',
+  specs:[['Channels','8'],['Resolution','18 bit'],['Pulse rise time','< 2 ns']],
+  widget(el,G){
+   el.innerHTML=`<canvas id="xc"></canvas>${sl('xf','Flux bias Φ / Φ₀',-.5,.5,.005,world.flux)}<div class="row2"><button class="chip pri" id="xcz">Play a ZZ flux pulse</button></div><p class="big" id="xo"></p>`;
+   const fmax=6,f=p=>fmax*Math.sqrt(Math.abs(Math.cos(Math.PI*p)));
+   const draw=()=>{const p=+$('#xf').value;world.flux=p;$('#xfv').textContent=p.toFixed(3);const c=pal(),h=160,[x,w]=prep($('#xc'),h);axes(x,w,h,c,'flux Φ/Φ₀ →','qubit GHz');
+    const [X,Y]=plot(x,w,h,f,-.5,.5,0,6.4,COL.flx);dot(x,X(p),Y(f(p)),'#fff');x.setLineDash([4,4]);x.strokeStyle=c.mute;x.beginPath();x.moveTo(34,Y(5.1));x.lineTo(w-8,Y(5.1));x.stroke();x.setLineDash([]);x.fillStyle=c.mute;x.textAlign='left';x.fillText('neighbour 5.1 GHz',38,Y(5.1)-5);
+    const sl_=Math.abs(-fmax*Math.PI*Math.sin(Math.PI*p)/(2*Math.sqrt(Math.abs(Math.cos(Math.PI*p)))+1e-9));
+    $('#xo').textContent=`f = ${f(p).toFixed(3)} GHz · sensitivity ${sl_.toFixed(1)} GHz/Φ₀ ${Math.abs(p)<.02?'(sweet spot: least noise)':''}`;world.burst.flx=1};
+   $('#xcz').onclick=()=>{const t0=performance.now(),tgt=Math.acos((5.1/6)**2)/Math.PI;const run=()=>{if(G!==gen)return;const k=(performance.now()-t0)/1500,v=k<1?Math.sin(Math.PI*k)**.5*tgt:0;$('#xf').value=v;draw();world.burst.flx=1.5;if(k<1)requestAnimationFrame(run)};run()};
+   el.oninput=draw;draw()}},
+ {id:'lines',sec:2,name:'Attenuated coax lines',hide:['vacuum'],info:'Signals travel down steel coax with attenuators bolted to each cold plate. Each one soaks up thermal noise from the warmer stage above, so the qubit sees only about 10 mK worth of noise.',
+  specs:[['Lines','6 shown (real fridges: hundreds)'],['Attenuation','20 dB at 4 K, 10 at still, 20 at MXC'],['Material','Stainless / NbTi coax']],
+  widget(el){
+   el.innerHTML=`<div id="ab"></div>${sl('a1','Attenuator at 4 K',0,30,1,20)}${sl('a2','Attenuator at still',0,20,1,10)}${sl('a3','Attenuator at MXC',0,30,1,20)}<p class="big" id="ao"></p>`;
+   const nT=(T,f=5)=>1/Math.expm1(.048*f/T);
+   const draw=()=>{const A=[+$('#a1').value,+$('#a2').value,+$('#a3').value];['a1','a2','a3'].forEach((k,i)=>$('#'+k+'v').textContent=A[i]+' dB');
+    let n=nT(300);const st=[['Room 300 K',n]];[[4,A[0],'4 K stage'],[.8,A[1],'Still'],[.01,A[2],'Mixing chamber']].forEach(([T,a,nm])=>{const g=10**(-a/10);n=n*g+nT(T)*(1-g);st.push([nm,n])});
+    $('#ab').innerHTML=bars(st.map(([nm,v])=>[nm,(Math.log10(v)+5)/8*100,v<.01?COL.ro:v<1?COL.clk:'#ff5a4a',v<.001?v.toExponential(1):v.toFixed(v<1?3:0)]));
+    $('#ao').textContent=`Noise photons reaching the qubit: ${n<.001?n.toExponential(1):n.toFixed(3)} ${n<.002?'(quiet enough)':'(too hot: qubits lose coherence)'}`;world.burst.drv=1};
+   el.oninput=draw;draw()}},
+ {id:'compressor',sec:2,name:'Pulse-tube compressor',info:'Pumps helium gas back and forth about 1.4 times a second through the pulse-tube cold head on top of the fridge. No moving parts in the cold zone, so it’s quiet. It cools to 50 K and 4 K.',
+  specs:[['Power draw','About 9 kW'],['Pressure','20 bar high / 8 bar low'],['Cooling','1.5 W at 4 K']],
+  widget(el,G){
+   el.innerHTML=`<canvas id="pc"></canvas>${sl('pf','Cycle frequency',.6,2.4,.1,1.4)}<p class="big" id="po"></p>`;
+   const loop=()=>{if(G!==gen)return;const f=+$('#pf').value,c=pal(),h=150,[x,w]=prep($('#pc'),h),t=performance.now()/1000;$('#pfv').textContent=f.toFixed(1)+' Hz';
+    axes(x,w,h,c,'time (3 s) →','bar');const [X,Y]=plot(x,w,h,s=>14+6*Math.sin(2*Math.PI*f*(s+t)),0,3,0,22,COL.he);plot(x,w,h,()=>20,0,3,0,22,c.line,1);plot(x,w,h,()=>8,0,3,0,22,c.line,1);
+    const p=Math.max(0,1-Math.abs(f-1.4)/1.4);$('#po').textContent=`4 K stage cooling ≈ ${(1.5*p).toFixed(2)} W · 50 K stage ≈ ${(40*p).toFixed(0)} W`;world.burst.he=.5;requestAnimationFrame(loop)};loop()}},
+ {id:'ghs',sec:2,name:'Gas handling system',info:'Circulates the helium-3 / helium-4 mixture: pumps helium-3 out of the still, cleans it in a cold trap and sends it back down. More flow means more cooling power at the bottom.',
+  specs:[['Mixture','About 20% ³He'],['Flow','100–800 µmol/s'],['Pumps','Turbo + scroll']],
+  widget(el){
+   el.innerHTML=`<canvas id="gc"></canvas>${sl('gf','³He circulation',50,800,10,400)}${sl('gq','Heat load at MXC',1,50,1,8)}<p class="big" id="go"></p>`;
+   const draw=()=>{const n=+$('#gf').value*1e-6,q=+$('#gq').value*1e-6,c=pal(),h=160,[x,w]=prep($('#gc'),h);$('#gfv').textContent=$('#gf').value+' µmol/s';$('#gqv').textContent=$('#gq').value+' µW';
+    const T=nn=>Math.sqrt(q/(84*nn)+.006**2);axes(x,w,h,c,'³He flow →','mixing chamber mK');const [X,Y]=plot(x,w,h,v=>T(v*1e-6)*1000,50,800,0,60,COL.he);dot(x,X(n*1e6),Y(T(n)*1000),ACC);
+    $('#go').textContent=`Mixing chamber settles at ${(T(n)*1000).toFixed(1)} mK (cooling power ≈ 84·ṅ·T²)`;world.burst.he=1.5};
+   el.oninput=draw;draw()}},
+ {id:'vacuum',sec:2,name:'Vacuum can & radiation shields',info:'The outer can holds a vacuum so air can’t carry heat in. Nested shields at 50 K, 4 K and still temperature block heat radiation. Without them the bottom stage would warm up.',
+  specs:[['Vacuum','< 10⁻⁶ mbar'],['Shields','50 K, 4 K, still'],['Can material','Stainless / aluminium']],
+  widget(el){
+   el.innerHTML=`<div class="row2" id="vs">${['50 K shield','4 K shield','Still shield'].map((n,i)=>`<button class="chip" data-i="${i}">${n}</button>`).join('')}</div><div id="vb"></div><p class="big" id="vo"></p><p class="note">Switch shields off and watch them vanish from the model.</p>`;
+   const draw=()=>{el.querySelectorAll('[data-i]').forEach(b=>b.setAttribute('aria-pressed',world.shield[+b.dataset.i]));
+    const sig=5.67e-8,A=.4,eps=.05,src=world.shield[2]?.8:world.shield[1]?4:world.shield[0]?50:300,P=sig*eps*A*src**4;
+    $('#vb').innerHTML=bars([['Sees a wall at',Math.log10(src)/2.5*100,src>10?'#ff5a4a':COL.ro,fmtT(src)],['Radiated heat',(Math.log10(P)+12)/14*100,P>1e-4?'#ff5a4a':COL.ro,P>1e-3?P.toFixed(2)+' W':(P*1e9).toFixed(1)+' nW'],['MXC can absorb',(Math.log10(2e-5)+12)/14*100,'var(--mute)','~20 µW']]);
+    $('#vo').textContent=P>2e-5?'Radiation load is bigger than the cooling power: the bottom stage can’t stay cold.':'Radiation load is tiny: the mixing chamber stays near 10 mK.'};
+   el.onclick=e=>{const b=e.target.closest('[data-i]');if(b){world.shield[+b.dataset.i]=!world.shield[+b.dataset.i];draw()}};draw()}},
+ {id:'dilution',sec:2,name:'Dilution unit & cold plates',hide:['vacuum'],info:'Five gold-plated plates, each colder than the one above, hung on fibreglass rods that carry little heat. At the bottom, helium-3 dissolving into helium-4 pulls the temperature down to about 10 mK.',
+  specs:[['Plates','50 K · 4 K · 0.8 K · 0.1 K · 10 mK'],['Supports','G10 fibreglass'],['Cooldown','About 2 days']],
+  widget(el,G){
+   el.innerHTML=`<div id="db"></div>${sl('dt','Time since cooldown started',0,48,.5,world.t)}<div class="row2"><button class="chip pri" id="dplay">▶ Play cooldown</button></div><p class="note" id="dn"></p>`;
+   const N=['50 K plate','4 K plate','Still','Cold plate','Mixing chamber'];
+   const draw=()=>{const T=temps(world.t);$('#db').innerHTML=bars(T.map((v,i)=>[N[i],(Math.log10(v)+2.2)/4.8*100,v/[50,4,.8,.1,.01][i]>1.6?'#ff7a3d':ACC,fmtT(v)]));$('#dtv').textContent=world.t.toFixed(1)+' h';
+    $('#dn').textContent=world.t<20?'Phase 1: the pulse tube pre-cools everything. Warm plates glow on the model.':'Phase 2: dilution running, so the bottom plates reach millikelvin.'};
+   $('#dt').oninput=e=>{world.t=+e.target.value;draw()};
+   $('#dplay').onclick=()=>{const t0=performance.now();const run=()=>{if(G!==gen)return;world.t=Math.min(48,(performance.now()-t0)/1000*5);$('#dt').value=world.t;draw();if(world.t<48)requestAnimationFrame(run)};run()};draw()}},
+ {id:'sample',sec:2,name:'Sample package',hide:['vacuum','lines'],info:'The chip sits in a copper box inside a magnetic shield, bolted to the coldest plate. Each glowing dot is a transmon qubit, one per graph node. Rotate a qubit’s state on the Bloch sphere.',
+  specs:[['Qubits','5 transmons'],['Frequency','4.8–5.3 GHz'],['Coherence','T1 ≈ 100 µs']],
+  widget(el,G){
+   el.innerHTML=`<canvas id="bc"></canvas><div class="gates">${['X','Y','Z','H','S','T'].map(g=>`<button class="chip" data-g="${g}">${g}</button>`).join('')}<button class="chip" data-g="M">Measure</button><button class="chip" data-g="R">Reset</button></div><p class="big" id="bo"></p>`;
+   const AX={X:[[1,0,0],Math.PI],Y:[[0,1,0],Math.PI],Z:[[0,0,1],Math.PI],H:[[Math.SQRT1_2,0,Math.SQRT1_2],Math.PI],S:[[0,0,1],Math.PI/2],T:[[0,0,1],Math.PI/4]};
+   let yaw=-.7,pitch=.32,trail=[],anim=null,drag=null;const cvs=$('#bc');
+   const pr=(v,cx,cy,Rr)=>{const x1=v[0]*Math.cos(yaw)-v[1]*Math.sin(yaw),y1=v[0]*Math.sin(yaw)+v[1]*Math.cos(yaw);return [cx+Rr*x1,cy-Rr*(v[2]*Math.cos(pitch)+y1*Math.sin(pitch)),-v[2]*Math.sin(pitch)+y1*Math.cos(pitch)]};
+   const draw=()=>{const c=pal(),h=240,[x,w]=prep(cvs,h),cx=w/2,cy=h/2,Rr=Math.min(w,h)*.36;x.strokeStyle=c.line;x.lineWidth=1.5;x.beginPath();x.arc(cx,cy,Rr,0,7);x.stroke();
+    const ring=f=>{for(let i=0;i<64;i++){const a=pr(f(i/64*2*Math.PI),cx,cy,Rr),b=pr(f((i+1)/64*2*Math.PI),cx,cy,Rr);x.setLineDash(a[2]>0?[3,4]:[]);x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}x.setLineDash([])};
+    x.strokeStyle=c.mute;ring(a=>[Math.cos(a),Math.sin(a),0]);x.strokeStyle=c.line;ring(a=>[0,Math.cos(a),Math.sin(a)]);
+    [[[0,0,1],'|0⟩'],[[0,0,-1],'|1⟩'],[[1,0,0],'|+⟩'],[[0,1,0],'|+i⟩']].forEach(([v,l])=>{const p=pr(v,cx,cy,Rr*1.16);x.fillStyle=c.mute;x.textAlign='center';x.font='600 13px Inter';x.fillText(l,p[0],p[1]+4)});
+    x.fillStyle=ACC;trail.forEach((v,i)=>{const p=pr(v,cx,cy,Rr);x.globalAlpha=i/trail.length*.5;x.beginPath();x.arc(p[0],p[1],2,0,7);x.fill()});x.globalAlpha=1;
+    const o=pr([0,0,0],cx,cy,Rr),s=pr(world.q,cx,cy,Rr);x.strokeStyle=ACC;x.lineWidth=3;x.beginPath();x.moveTo(o[0],o[1]);x.lineTo(s[0],s[1]);x.stroke();dot(x,s[0],s[1],ACC,6);
+    const th=Math.acos(Math.max(-1,Math.min(1,world.q[2])));$('#bo').innerHTML=`|ψ⟩ = ${Math.cos(th/2).toFixed(2)}|0⟩ + ${Math.sin(th/2).toFixed(2)}e<sup>iφ</sup>|1⟩ · P(1) = ${(P1()*100).toFixed(0)}%`};
+   const tick=()=>{if(G!==gen||!anim)return;const k=Math.min(1,(performance.now()-anim.s)/(reduce?1:450));world.q=rot(anim.q0,anim.n,anim.a*k);trail.push(world.q);if(trail.length>60)trail.shift();world.burst.drv=1;draw();if(k<1)requestAnimationFrame(tick);else anim=null};
+   el.querySelector('.gates').onclick=e=>{const g=e.target.closest('button')?.dataset.g;if(!g||anim)return;if(g==='R'){world.q=[0,0,1];trail=[];draw();return}
+     if(g==='M'){const one=Math.random()<P1();world.q=[0,0,one?-1:1];trail=[];world.burst.ro=2;draw();$('#bo').innerHTML+=` · measured <b>${one?1:0}</b>`;return}anim={q0:world.q,n:AX[g][0],a:AX[g][1],s:performance.now()};tick()};
+   cvs.onpointerdown=e=>{drag=[e.clientX,e.clientY,yaw,pitch];cvs.setPointerCapture(e.pointerId)};cvs.onpointermove=e=>{if(!drag)return;yaw=drag[2]+(e.clientX-drag[0])*.01;pitch=Math.max(-1.2,Math.min(1.2,drag[3]+(e.clientY-drag[1])*.01));draw()};cvs.onpointerup=()=>drag=null;draw()}},
+ {id:'twpa',sec:2,name:'TWPA amplifier',hide:['vacuum'],info:'A travelling-wave parametric amplifier: a long chain of Josephson junctions that boosts the faint readout signal while adding almost no noise. It’s close to the quantum limit.',
+  specs:[['Gain','About 20 dB'],['Bandwidth','4–8 GHz'],['Added noise','Near the quantum limit']],
+  widget(el,G){iqWidget(el,G,{toggleLabel:'TWPA on/off',key:'twpa'})}},
+ {id:'pump',sec:1,name:'TWPA pump source',lift:[0,0,.36],info:'The TWPA gets its energy from a strong pump tone. Too little and there’s no gain; too much and it saturates. The sweet spot is narrow.',
+  specs:[['Frequency','6.9 GHz'],['Power','About −4 dBm at the source'],['Stability','< 0.01 dB drift']],
+  widget(el){
+   el.innerHTML=`<canvas id="uc"></canvas>${sl('up','Pump power',-12,4,.1,-4)}<p class="big" id="uo"></p>`;
+   const G_=p=>Math.max(0,22*Math.exp(-(((p+4)/3.2)**2))-(p>-2?(p+2)*3:0));
+   const draw=()=>{const p=+$('#up').value,c=pal(),h=160,[x,w]=prep($('#uc'),h);$('#upv').textContent=p.toFixed(1)+' dBm';axes(x,w,h,c,'pump power (dBm) →','gain dB');
+    const [X,Y]=plot(x,w,h,G_,-12,4,0,24,COL.pmp);dot(x,X(p),Y(G_(p)),'#fff');world.twpa=G_(p)>12;
+    $('#uo').textContent=`TWPA gain: ${G_(p).toFixed(1)} dB ${G_(p)>15?'(good)':G_(p)>5?'(weak)':'(off)'}`;world.burst.pmp=1.5};
+   el.oninput=draw;draw()}},
+ {id:'hemt',sec:2,name:'HEMT amplifier',hide:['vacuum'],info:'A transistor amplifier on the 4 K plate that adds about 40 dB of gain. Without a TWPA in front of it, its noise sets how long each measurement takes.',
+  specs:[['Gain','About 40 dB'],['Noise temperature','About 2 K'],['Location','4 K plate']],
+  widget(el){
+   el.innerHTML=`<canvas id="hc"></canvas>${sl('hn','HEMT noise temperature',1,10,.1,2)}<div class="row2"><button class="chip" id="htw">TWPA in front</button></div><p class="big" id="ho"></p>`;
+   const draw=()=>{const Tn=+$('#hn').value,tw=world.twpa,c=pal(),h=150,[x,w]=prep($('#hc'),h);$('#hnv').textContent=Tn.toFixed(1)+' K';$('#htw').setAttribute('aria-pressed',tw);
+    const Tsys=T=>tw?.3+T/100:T+.3,time=T=>Tsys(T)/.4*250;axes(x,w,h,c,'HEMT noise K →','readout ns');const [X,Y]=plot(x,w,h,time,1,10,0,7000,COL.ro);dot(x,X(Tn),Y(time(Tn)),'#fff');
+    $('#ho').textContent=`System noise ${Tsys(Tn).toFixed(2)} K → ${time(Tn).toFixed(0)} ns to reach 99% fidelity`;world.burst.ro=1};
+   $('#htw').onclick=()=>{world.twpa=!world.twpa;draw()};el.oninput=draw;draw()}},
+ {id:'rtamp',sec:1,name:'Room-temperature amplifiers',lift:[0,0,.36],info:'After the cryostat, the signal gets another 30 dB at room temperature. By now it’s so big that this stage’s noise barely matters. That’s Friis’s rule: the first amplifier counts most.',
+  specs:[['Gain','+30 dB'],['Noise figure','About 1 dB'],['Channels','4']],
+  widget(el){
+   el.innerHTML=`<div id="tb"></div><div class="row2"><button class="chip" id="ttw">TWPA</button></div><p class="big" id="to"></p>`;
+   const draw=()=>{const tw=world.twpa,st=[[tw?'TWPA (10 mK)':'TWPA (off)',tw?.3:0,tw?100:1],['HEMT (4 K)',2,1e4],['Room-temp amp',75,1e3]];let G=1,T=0;const rows=st.map(([n,t,g])=>{const c_=t/G;T+=c_;G*=g;return [n,c_,]});
+    $('#tb').innerHTML=bars(rows.map(([n,c_])=>[n,(Math.log10(c_+1e-4)+4)/6*100,c_>1?'#ff7a3d':COL.ro,c_<.01?c_.toExponential(1)+' K':c_.toFixed(2)+' K']));$('#ttw').setAttribute('aria-pressed',tw);
+    $('#to').textContent=`Total added noise: ${T.toFixed(2)} K. The room-temperature stage adds just ${(rows[2][1]).toExponential(1)} K.`;world.burst.ro=1};
+   $('#ttw').onclick=()=>{world.twpa=!world.twpa;draw()};draw()}},
+ {id:'downconv',sec:1,name:'IQ downconversion',lift:[0,0,.36],info:'The readout tone bounces off a resonator coupled to each qubit. Its response shifts slightly depending on whether the qubit is 0 or 1. Mixing down to low frequency lets the ADC see that shift.',
+  specs:[['Readout band','6.8–7.2 GHz'],['IF','50–300 MHz'],['Channels','4']],
+  widget(el){
+   el.innerHTML=`<canvas id="oc"></canvas>${sl('of','Readout frequency',6.99,7.01,.0002,7.0)}<p class="big" id="oo"></p>`;
+   const fr=7.0005,chi=.001,k=.0006,S=(f,s)=>1-.9/(1+((f-(fr-s*chi))/(k/2))**2);
+   const draw=()=>{const f=+$('#of').value,c=pal(),h=160,[x,w]=prep($('#oc'),h);$('#ofv').textContent=f.toFixed(4)+' GHz';axes(x,w,h,c,'frequency →','|S21|');
+    const [X,Y]=plot(x,w,h,v=>S(v,0),6.997,7.003,0,1.05,c.mute);plot(x,w,h,v=>S(v,1),6.997,7.003,0,1.05,ACC);x.strokeStyle='#fff';x.setLineDash([3,3]);x.beginPath();x.moveTo(X(f),8);x.lineTo(X(f),h-22);x.stroke();x.setLineDash([]);
+    x.fillStyle=c.mute;x.textAlign='left';x.fillText('qubit in |0⟩',X(fr)+6,Y(.2));x.fillStyle=ACC;x.fillText('|1⟩',X(fr-chi)-26,Y(.2));
+    const d=Math.abs(S(f,0)-S(f,1));$('#oo').textContent=`Contrast between 0 and 1: ${(d*100).toFixed(0)}% ${d>.5?'(good spot)':''}`;world.burst.ro=1};
+   el.oninput=draw;draw()}},
+ {id:'adc',sec:1,name:'Digitizers (ADC)',lift:[0,0,.36],info:'Sample the readout signal and integrate it into one point on the I/Q plane per shot. Longer integration separates the clouds, but wait too long and the qubit decays mid-measurement.',
+  specs:[['Sample rate','4 GS/s'],['Resolution','14 bit'],['Real-time decisions','On board']],
+  widget(el,G){iqWidget(el,G,{toggleLabel:'TWPA on/off',key:'twpa',intSlider:true})}}
+];
+PARTS.forEach(p=>{p.lift=p.lift||[0,0,0]});
+
+/* ================= flows on every cable ================= */
+const fxRoot=new THREE.Group();const FLOWS=[];
+function makeFlows(){
+  const kind=c=>Object.entries(COL).find(([,v])=>v===c)?.[0]||'dig';
+  R.paths.forEach(pth=>{const color=new THREE.Color(pth.col),dm=new THREE.MeshBasicMaterial({color:color.clone().multiplyScalar(3),toneMapped:false,transparent:true});
+    const im=new THREE.InstancedMesh(new THREE.SphereGeometry(pth.off?.012:.007,10,8),dm,pth.dots);im.raycast=()=>{};fxRoot.add(im);
+    FLOWS.push({...pth,k:kind(pth.col),im,dm,t:Math.random(),vis:1})});
+}
+
+/* ================= viewer core ================= */
+let model,parts=[],focus=-1,hover=-1,fly=null,iso=false,gen=0,mounted=-2,tour=false,tourT=0,idleT=0,down=null,frameN=0;
+const home={pos:new THREE.Vector3(),tgt:new THREE.Vector3(),r:1},view={x:0,y:0},v=new THREE.Vector3();
+const card=$('#card'),hot=$('#hot'),nav=$('#nav');
+function setup(){
+  model=build();scene.add(model);scene.add(fxRoot);makeFlows();drawMonitor();model.updateMatrixWorld(true);
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+  parts=PARTS.map(cfg=>{const g=model.getObjectByName(cfg.id),map=new Map(),mats=[];
+    g.traverse(o=>{if(!o.isMesh)return;o.userData.part=cfg.id;const conv=m=>{if(!map.has(m)){const c=m.clone();c.userData.e0=c.emissive.clone();c.userData.ei0=c.emissiveIntensity;map.set(m,c);mats.push(c)}return map.get(m)};o.material=Array.isArray(o.material)?o.material.map(conv):conv(o.material)});
+    const sph=new THREE.Box3().setFromObject(g).getBoundingSphere(new THREE.Sphere());
+    const pieces=[];g.traverse(o=>{if(o.isMesh){const bb=new THREE.Box3().setFromObject(o);pieces.push([bb.getSize(v).length(),bb.getCenter(new THREE.Vector3())])}});
+    const cands=pieces.sort((a,b)=>b[0]-a[0]).slice(0,8).map(x=>x[1]);
+    return {...cfg,g,mats,sph,cands,anchor:cands[0].clone(),op:1,lifted:0,liftV:new THREE.Vector3(...cfg.lift)}});
+  R.qubits=R.qubits.map(m=>m);R.plateMeshes=R.plates;
+  home.tgt.set(-.55,1.05,0);home.r=2.25;
+  home.pos.copy(home.tgt).add(new THREE.Vector3(.35,.42,1).normalize().multiplyScalar(fitDist(home.r)));
+  camera.position.copy(home.pos);controls.target.copy(home.tgt);limits(-1);buildUI();$('#load').remove();route();
+}
+function fitDist(r){const a=THREE.MathUtils.degToRad(camera.fov/2),hz=Math.atan(Math.tan(a)*camera.aspect);return r/Math.sin(Math.min(a,hz))}
+function limits(i){const r=i<0?home.r:Math.max(.06,parts[i].sph.radius);controls.minDistance=r*(i<0?.4:1.1);controls.maxDistance=fitDist(r)*2.6}
+function buildUI(){
+  nav.innerHTML='<button data-i="-1">Overview</button>'+SEC.map((s,k)=>`<h3>${s}</h3>`+parts.map((p,i)=>p.sec===k?`<button data-i="${i}">${p.name}</button>`:'').join('')).join('');
+  nav.onclick=e=>{const b=e.target.closest('button');if(b){stopTour();go(+b.dataset.i)}};
+  hot.innerHTML=parts.map((p,i)=>`<button class="hs" data-i="${i}" aria-label="${p.name}"><span>${p.name}</span></button>`).join('');
+  hot.onclick=e=>{const b=e.target.closest('.hs');if(b){stopTour();go(+b.dataset.i)}};sync()}
+function sync(){
+  nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',+b.dataset.i===focus));
+  const cur=nav.querySelector('[aria-current=true]');if(cur&&innerWidth>760)cur.scrollIntoView({block:'nearest'});
+  document.body.classList.toggle('detail',focus>=0);card.classList.toggle('on',focus>=0);
+  if(focus!==mounted){mounted=focus;gen++;const w=$('#cw');w.innerHTML='';w.oninput=null;w.onclick=null;
+    if(focus>=0){const p=parts[focus];$('#csec').textContent=`${SEC[p.sec]} · step ${focus+1} of ${parts.length}`;$('#cname').textContent=p.name;$('#cinfo').textContent=p.info;$('#cspecs').innerHTML=p.specs.map(([k,x])=>`<dt>${k}</dt><dd>${x}</dd>`).join('');card.scrollTop=0;p.widget(w,gen)}}}
+function flyTo(pos,tgt){fly={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos,t1:tgt,s:performance.now()};controls.enabled=false}
+function go(i){
+  if(i===focus&&i>=0)return;focus=i;hover=-1;limits(i);
+  if(i<0)flyTo(home.pos.clone(),home.tgt.clone());
+  else{const p=parts[i],c=p.sph.center.clone().add(p.liftV),r=Math.max(.06,p.sph.radius);const dir=p.liftV.z>0?new THREE.Vector3(.35,.25,1).normalize():camera.position.clone().sub(controls.target).normalize();dir.y=Math.max(dir.y,.2);dir.normalize();
+    flyTo(c.clone().addScaledVector(dir,fitDist(r)*1.25),c)}
+  idleT=0;sync()}
+const step=d=>go(((focus<0?(d>0?-1:0):focus)+d+parts.length)%parts.length);
+function stopTour(){tour=false;$('#tTour').setAttribute('aria-pressed',false)}
+function route(){const i=parts.findIndex(p=>p.id===location.hash.slice(1));if(i>=0)go(i)}
+$('#back').onclick=()=>{stopTour();go(-1)};$('#prev').onclick=()=>{stopTour();step(-1)};$('#next').onclick=()=>{stopTour();step(1)};$('#tHome').onclick=()=>{stopTour();go(-1)};
+const tog=(id,f)=>$(id).onclick=e=>{const b=e.currentTarget,val=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',val);f(val)};
+$('#tRot').setAttribute('aria-pressed',!reduce);tog('#tRot',x=>{controls.autoRotate=x;idleT=0});tog('#tIso',x=>iso=x);
+$('#tHQ').setAttribute('aria-pressed',hq);tog('#tHQ',x=>{hq=x});tog('#tTour',x=>{tour=x;tourT=0;if(x)go(focus<0?0:focus)});
+$('#tSig').onclick=e=>{world.sig=!world.sig;e.currentTarget.setAttribute('aria-pressed',world.sig);e.currentTarget.textContent=world.sig?'Signals on':'Signals off'};
+card.addEventListener('pointerdown',stopTour);
+addEventListener('keydown',e=>{if(e.key==='Escape'){stopTour();go(-1);return}if(e.target.matches('input'))return;if(e.key==='ArrowRight'){stopTour();step(1)}if(e.key==='ArrowLeft'){stopTour();step(-1)}});
+addEventListener('hashchange',route);
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),cv=renderer.domElement;
+function pick(e){const r=cv.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);
+  const h=ray.intersectObject(model,true).find(x=>x.object.visible);return h&&h.object.userData.part?parts.findIndex(p=>p.id===h.object.userData.part):-1}
+cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];controls.autoRotate=false;idleT=0;stopTour()});
+cv.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6&&!fly){const i=pick(e);if(i>=0)go(i)}down=null});
+let mvT=0;cv.addEventListener('pointermove',e=>{if(down||fly||e.pointerType!=='mouse'||!model||performance.now()-mvT<60)return;mvT=performance.now();hover=pick(e);cv.style.cursor=hover>=0?'pointer':''});
+cv.addEventListener('pointerleave',()=>hover=-1);
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);composer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+/* ================= frame loop ================= */
+const clock=new THREE.Clock(),ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2,accC=new THREE.Color(ACC),hotC=new THREE.Color('#ff4a1a'),d3=new THREE.Object3D(),gc=new THREE.Color();
+function frame(){
+  if(PAUSE||(MINI&&(SKIP^=1))){requestAnimationFrame(frame);return}
+  const dt=Math.min(clock.getDelta(),.05),W=innerWidth,H=innerHeight,now=performance.now()/1000,md=reduce?0:dt;frameN++;
+  const mob=W<=760,tx=focus>=0&&!mob?(card.offsetWidth+18-nav.offsetWidth-14)/2:0,ty=focus>=0&&mob?card.offsetHeight/2:0;
+  view.x+=(tx-view.x)*Math.min(1,dt*6);view.y+=(ty-view.y)*Math.min(1,dt*6);camera.setViewOffset(W,H,view.x,view.y,W,H);
+  if(fly){const k=FLY_MS?Math.min(1,(performance.now()-fly.s)/FLY_MS):1,t=ease(k);camera.position.lerpVectors(fly.p0,fly.p1,t);controls.target.lerpVectors(fly.t0,fly.t1,t);if(k===1){fly=null;controls.enabled=true}}
+  if(!reduce&&$('#tRot').getAttribute('aria-pressed')==='true'&&!down&&!controls.autoRotate&&(idleT+=dt)>4)controls.autoRotate=true;
+  if(tour&&!fly&&(tourT+=dt)>12){tourT=0;step(1)}
+  controls.update();
+  if(model){
+    const fp=focus>=0?parts[focus]:null;
+    parts.forEach((p,i)=>{let tgt=!fp||i===focus?1:(iso||fp.hide?.includes(p.id)?0:GHOST);
+      p.op+=(tgt-p.op)*Math.min(1,dt*7);p.lifted+=((i===focus?1:0)-p.lifted)*Math.min(1,dt*(reduce?60:4));p.g.position.copy(p.liftV).multiplyScalar(p.lifted);
+      const hl=(i===hover&&focus<0)?.22:0;
+      p.mats.forEach(m=>{m.opacity=p.op;const tr=p.op<.99;if(m.transparent!==tr){m.transparent=tr;m.needsUpdate=true}m.depthWrite=p.op>.5;if(hl){m.emissive.copy(accC);m.emissiveIntensity=hl}else{m.emissive.copy(m.userData.e0);m.emissiveIntensity=m.userData.ei0}});
+      p.g.traverse(o=>{if(o.isMesh){o.visible=o.isInstancedMesh?p.op>.35:p.op>.01;o.castShadow=p.op>.5}})});
+    R.frame.visible=!(fp&&['lines','vacuum','dilution','sample','twpa','hemt'].includes(fp.id));
+    // shields switched off in the vacuum widget
+    const vac=parts.find(p=>p.id==='vacuum');if(vac&&vac.op>.01){const kids=vac.g.children;[[3,6],[6,9],[9,12]].forEach(([a,b],k)=>{for(let i=a;i<b&&i<kids.length;i++)kids[i].visible=world.shield[k]&&vac.op>.01})}
+    // warm plates glow during cooldown
+    const T=temps(world.t);const T0=[50,4,.8,.1,.01];R.plates.forEach((m,i)=>{const r=T[i]/T0[i];if(r>1.6){m.material.emissive.copy(hotC);m.material.emissiveIntensity=Math.min(.9,.25*Math.log10(r))}});
+    R.qubits.forEach((q,i)=>q.material.emissiveIntensity=(i?1.2+.8*Math.sin(now*2+i):1+4*P1())*(world.burst.drv>0?1.5:1));
+    R.towerFan.rotation.z-=md*14;
+    if(frameN%6===0&&R.fpgaGrid){for(let i=0;i<64;i++)if(Math.random()<.25){const on=Math.random()<.5+world.burst.dig*.2;R.fpgaGrid.setColorAt(i,gc.set(on?COL.ro:'#1a2a20').multiplyScalar(on?2.5:1))}R.fpgaGrid.instanceColor.needsUpdate=true}
+    R.leds.forEach((m,i)=>{if(i%4===1)m.material.emissiveIntensity=Math.random()<.1?3:.6});
+    for(const k in world.burst)world.burst[k]=Math.max(0,world.burst[k]-dt*.6);
+    const fid=fp?fp.id:null;
+    FLOWS.forEach(f=>{const on=world.sig&&(!fid||f.parts.includes(fid));f.vis+=((on?1:0)-f.vis)*Math.min(1,dt*6);f.dm.opacity=f.vis;f.im.visible=f.vis>.02;
+      f.t+=md*(.08+(world.burst[f.k]||0)*.25)*(f.dir||1);let n=0;for(let k=0;k<f.dots;k++){const u=(((f.t+k/f.dots)%1)+1)%1;d3.position.copy(f.c.getPointAt(u));if(f.off)d3.position.y+=f.off*.4;d3.scale.setScalar(.6+.4*Math.sin(u*Math.PI)+(world.burst[f.k]>0?.4:0));d3.updateMatrix();f.im.setMatrixAt(n++,d3.matrix)}f.im.instanceMatrix.needsUpdate=true});
+    if(frameN%3===0)placeHotspots(W,H);else moveHotspots(W,H);
+  }
+  gtao.enabled=hq&&focus<0&&!fly;composer.render();requestAnimationFrame(frame);
+}
+function placeHotspots(W,H){parts.forEach(p=>{p.best=null;if(focus>=0||fly)return;
+  for(const c of [...p.cands].sort((a,b)=>camera.position.distanceTo(a)-camera.position.distanceTo(b))){const d=camera.position.distanceTo(c);ray.set(camera.position,c.clone().sub(camera.position).normalize());
+    const h=ray.intersectObject(model,true).find(x=>x.object.visible);if(!h||h.object.userData.part===p.id||h.distance>d-.01){p.best=c;break}}});moveHotspots(W,H)}
+function moveHotspots(W,H){const vis=[],els=hot.children;
+  parts.forEach((p,i)=>{const el=els[i];if(p.best)p.anchor.lerp(p.best,.3);v.copy(p.anchor).project(camera);const ok=!!p.best&&v.z<1&&Math.abs(v.x)<.95&&Math.abs(v.y)<.9;el.classList.toggle('off',!ok);
+    if(ok){el.style.transform=`translate(${(v.x+1)/2*W}px,${(1-v.y)/2*H}px)`;vis.push([camera.position.distanceTo(p.anchor),i])}});
+  const near=vis.sort((a,b)=>a[0]-b[0]).slice(0,2).map(x=>x[1]);parts.forEach((_,i)=>els[i].classList.toggle('lab',near.includes(i)||i===hover))}
+function HYBRID(d){const B=world.burst;
+  if(d.phase==='send'){B.dig=2;B.clk=1.2}
+  if(d.phase==='run'){B.drv=2;B.flx=2;B.pmp=1.5;B.he=.6}
+  if(d.phase==='return'){B.ro=2;B.dig=1.2}
+  if(d.n===5&&d.g&&d.E){Q.g=d.g[0];Q.b=d.b[0];const key=JSON.stringify(d.E);if(key!==Q._key){Q._key=key;Q.E=d.E.map(e=>e.slice())}drawMonitor()}}
+function setMode(m){MINI=m==='mini';document.body.classList.toggle('mini',MINI);if(MINI){stopTour();if(focus>=0)go(-1);controls.autoRotate=!reduce;controls.autoRotateSpeed=1.1}else{controls.autoRotateSpeed=.45;controls.autoRotate=!reduce&&$('#tRot').getAttribute('aria-pressed')==='true'}
+  hq=!MINI&&innerWidth>900&&!reduce;const pr=MINI?1:Math.min(devicePixelRatio,1.5);renderer.setPixelRatio(pr);composer.setPixelRatio(pr);resize()}
+addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin)return;const d=e.data;if(!d||typeof d!=='object')return;
+  if(d.mode)setMode(d.mode);if('pause' in d)PAUSE=!!d.pause;if(d.hybrid)HYBRID(d.hybrid)});
+setup();if(MINI)setMode('mini');frame();
+</script>
+</body>
+</html>

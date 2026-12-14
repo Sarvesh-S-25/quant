@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inside a computer</title>
+<meta name="claude:search" content="A detailed interactive 3D model of a gaming PC: motherboard, CPU, tower cooler, RAM, graphics card, NVMe SSD, chipset, power supply, firmware chip and network port, with spinning fans, RGB lighting and glowing signals flowing along power, data, PCIe and memory paths. Click a part to lift it out, orbit it 360 degrees and play with a live widget showing how it works, or take a guided tour from power button to network. Like a PC building simulator or hardware explainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0c0f;--ink:#eeeff1;--mute:#9a9ea6;--acc:#4ad8ff;--card:#16181ced;--line:#ffffff1c;--well:#0e1014;--pw:#ffcf4a;--da:#4aa8ff;--pc:#3ddc84;--me:#b48cff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100dvh;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;touch-action:none}
+header{position:fixed;top:20px;left:26px;pointer-events:none;max-width:min(520px,70vw)}
+h1{font:800 clamp(32px,4.4vw,52px)/1.05 Archivo,sans-serif;margin:0;letter-spacing:-.01em}
+header p{margin:6px 0 0;font-weight:600}
+header small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+#nav{position:fixed;left:16px;top:52%;transform:translateY(-50%);display:grid;gap:0}
+#nav button{display:flex;align-items:center;gap:10px;background:none;border:0;padding:6px 8px;min-height:36px;font-size:14px;font-weight:600;color:var(--mute);text-align:left;border-radius:8px}
+#nav button::before{content:"";width:11px;height:11px;border-radius:50%;border:2px solid currentColor;flex:none;transition:.2s}
+#nav button:hover,#nav button[aria-current=true]{color:var(--ink)}
+#nav button[aria-current=true]::before{background:var(--acc);border-color:var(--acc)}
+#legend{position:fixed;top:22px;right:24px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px;display:grid;gap:3px;transition:opacity .3s}
+#legend span{display:flex;align-items:center;gap:8px}
+#legend i{width:18px;height:3px;border-radius:2px}
+#legend button{margin-top:4px;min-height:32px;border-radius:8px;border:1px solid var(--line);background:none;font-size:12px;font-weight:600}
+#legend button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#hot{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.hs{position:absolute;left:0;top:0;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:0;padding:0;background:#16181cdd;box-shadow:0 0 0 2px var(--acc),0 4px 12px #0006;pointer-events:auto;display:grid;place-items:center;transition:opacity .25s}
+.hs::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.hs span{position:absolute;left:32px;top:50%;transform:translate(-6px,-50%);white-space:nowrap;background:var(--card);padding:4px 10px;border-radius:99px;font-size:13px;font-weight:600;box-shadow:0 2px 10px #0005;opacity:0;transition:.2s;pointer-events:none}
+.hs.lab span,.hs:hover span,.hs:focus-visible span{opacity:1;transform:translate(0,-50%)}
+.hs.off{opacity:0;pointer-events:none}
+#card{position:fixed;right:20px;top:50%;width:min(410px,calc(100vw - 40px));max-height:calc(100dvh - 100px);overflow:auto;transform:translate(30px,-50%);opacity:0;pointer-events:none;background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:16px;padding:22px;transition:opacity .35s,transform .35s;box-shadow:0 24px 60px #0008;scrollbar-width:thin}
+#card.on{opacity:1;transform:translate(0,-50%);pointer-events:auto}
+#card h2{font:800 32px/1.05 Archivo,sans-serif;margin:0 0 8px}
+#cinfo{margin:0 0 14px;color:var(--mute);font-size:15px}
+#card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:16px 0 18px;font-size:14px;padding-top:14px;border-top:1px solid var(--line)}
+#card dt{color:var(--mute)}#card dd{margin:0;font-weight:600;text-align:right}
+.row{display:flex;gap:8px}
+.row button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:none;font-weight:600;font-size:14px}
+.row button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.w canvas{width:100%;display:block;border-radius:10px;background:var(--well);touch-action:none}
+.sl{display:grid;margin-top:8px;font-size:13px;color:var(--mute)}
+.sl span{display:flex;justify-content:space-between;gap:8px}.sl b{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:0}
+input[type=text]{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--well);padding:0 12px;font-size:16px}
+.chip{min-height:36px;padding:0 13px;border-radius:99px;border:1px solid var(--line);background:none;font-size:13px;font-weight:600}
+.chip.pri,.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.big{font-size:15px;font-weight:600;margin:10px 0 0}
+.bar{display:grid;grid-template-columns:7.6em minmax(0,1fr) 5.2em;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.bar i{height:10px;border-radius:5px;background:var(--line);position:relative;overflow:hidden}
+.bar i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--c);border-radius:5px}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.bar.click{cursor:pointer;border-radius:6px}.bar.click:hover{background:var(--line)}
+.steps{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.steps li{display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:8px;padding:7px 9px;border-radius:9px;font-size:13px;color:var(--mute);cursor:pointer;border:1px solid transparent}
+.steps li b{font-family:ui-monospace,monospace;color:#ff5a4a}
+.steps li.on{background:var(--well);color:var(--ink);border-color:var(--line)}
+.frame{display:flex;height:34px;border-radius:8px;overflow:hidden;font-size:11px;font-weight:600;margin-top:8px}
+.frame span{display:grid;place-items:center;color:#0b0c0f;overflow:hidden;white-space:nowrap;border-right:1px solid #0b0c0f55}
+.bits{font:12px/1.6 ui-monospace,monospace;color:var(--mute);word-break:break-all;margin-top:8px}
+.lanes{display:flex;height:22px;border-radius:6px;overflow:hidden;margin-top:8px;gap:2px}
+.lanes span{display:grid;place-items:center;font-size:11px;font-weight:700;color:#0b0c0f}
+#tools{position:fixed;left:16px;bottom:18px;display:flex;gap:6px}
+#tools button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
+#tools button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#hint{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);font-size:13px;color:var(--mute);white-space:nowrap;transition:opacity .5s;pointer-events:none}
+body.detail #hint,body.detail #legend{opacity:0;pointer-events:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-weight:600;color:var(--mute);z-index:5;background:var(--bg)}
+@media(max-width:760px){
+ header{left:14px;top:12px}#legend{display:none}
+ #nav{left:0;right:0;top:auto;bottom:70px;transform:none;display:flex;overflow-x:auto;padding:0 10px;scrollbar-width:none}
+ #nav button{flex:none}
+ #tools{left:10px;bottom:12px}#hint{display:none}
+ #card{right:6px;left:6px;width:auto;top:auto;bottom:114px;max-height:52dvh;transform:translateY(30px);padding:16px}
+ #card.on{transform:none}#card h2{font-size:26px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+body.mini header,body.mini #nav,body.mini #legend,body.mini #tools,body.mini #hint,body.mini #hot,body.mini #card,body.mini #toLoop{display:none!important}
+body.mini #stage canvas{cursor:pointer}
+#toLoop{position:fixed;right:18px;bottom:18px;z-index:4;min-height:40px;display:inline-flex;align-items:center;padding:0 16px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none}
+body.detail #toLoop{display:none}
+</style>
+</head>
+<body>
+<a id="toLoop" href="../" hidden>← Hybrid QAOA loop</a>
+<div id="load">Building the PC…</div>
+<i id="probe" hidden></i>
+<div id="stage"></div>
+<div id="hot"></div>
+<header><h1>Inside a computer</h1><p>A gaming PC, part by part</p><small>Built entirely in code · typical values</small></header>
+<nav id="nav" aria-label="Parts"></nav>
+<div id="legend">
+ <span><i style="background:var(--pw)"></i>Power</span><span><i style="background:var(--da)"></i>Data</span>
+ <span><i style="background:var(--pc)"></i>PCIe lanes</span><span><i style="background:var(--me)"></i>Memory bus</span>
+ <button id="tSig" aria-pressed="true">Signals on</button>
+</div>
+<aside id="card" aria-live="polite">
+ <h2 id="cname"></h2><p id="cinfo"></p><div class="w" id="cw"></div><dl id="cspecs"></dl>
+ <div class="row"><button id="prev" aria-label="Previous part">←</button><button id="back" class="pri">Back to overview</button><button id="next" aria-label="Next part">→</button></div>
+</aside>
+<div id="tools">
+ <button id="tTour" aria-pressed="false" title="Guided tour: power button to network"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></button>
+ <button id="tRot" aria-pressed="true" title="Auto-rotate"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></svg></button>
+ <button id="tIso" aria-pressed="false" title="Hide other parts in part view"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+ <button id="tHQ" aria-pressed="true" title="High-quality lighting (ambient occlusion)"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></button>
+ <button id="tHome" title="Reset view"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
+</div>
+<div id="hint">Drag to orbit · click a part to lift it out · ▶ guided tour</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+
+const $=s=>document.querySelector(s);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let MINI=new URLSearchParams(location.search).has('mini'),PAUSE=false,SKIP=0;if(MINI)document.body.classList.add('mini');if(top===self)document.getElementById('toLoop').hidden=false;
+const FLY_MS=reduce?0:1000,GHOST=.07,ACC='#4ad8ff';
+const COL={pw:'#ffcf4a',da:'#4aa8ff',pc:'#3ddc84',me:'#b48cff'};
+
+/* ================= shared machine state (widgets + 3D both read it) ================= */
+const world={load:.35,gpu:.25,rpm:1100,clock:5.2,cores:16,sig:true,boot:null,post:'AA',net:0,burst:{mem:0,ssd:0,gpu:0,dmi:0,net:0,pw:0}};
+const cpuW=()=>12+world.load*240*(world.clock/5.2);
+const gpuW=()=>25+world.gpu*330;
+const dcW=()=>cpuW()+gpuW()+55;
+const effAt=f=>.925-.35*(f-.5)**2-.07*Math.exp(-f*12);
+const cpuT=()=>Math.min(100,26+cpuW()*(.1+75/world.rpm));
+const gpuRPM=()=>world.gpu<.3?0:800+world.gpu*1700;
+const psuRPM=()=>dcW()<340?0:500+(dcW()-340)*2.2;
+
+/* ================= renderer / scene / post ================= */
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+let hq=innerWidth>900&&!reduce;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.append(renderer.domElement);
+const ANISO=renderer.capabilities.getMaxAnisotropy();
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#0b0c0f');
+scene.fog=new THREE.Fog('#0b0c0f',12,26);
+const pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
+scene.environmentIntensity=.75;
+const camera=new THREE.PerspectiveCamera(32,1,.02,60);
+const controls=new OrbitControls(camera,renderer.domElement);
+Object.assign(controls,{enableDamping:true,dampingFactor:.08,enablePan:false,autoRotate:!reduce,autoRotateSpeed:.55,maxPolarAngle:Math.PI*.47});
+const key=new THREE.DirectionalLight('#fff4e6',2.3);key.position.set(-2.5,6,4);key.castShadow=true;
+key.shadow.mapSize.set(4096,4096);key.shadow.bias=-.0004;key.shadow.normalBias=.02;key.shadow.radius=4;
+Object.assign(key.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:1,far:16});
+const rim=new THREE.DirectionalLight('#7fb8ff',1.1);rim.position.set(3,3,-5);
+const fill=new THREE.DirectionalLight('#ffd9b0',.35);fill.position.set(5,2,3);
+scene.add(key,rim,fill,new THREE.HemisphereLight('#c8d4ff','#20160e',.25));
+
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+const gtao=new GTAOPass(scene,camera,innerWidth,innerHeight);
+gtao.updateGtaoMaterial({radius:.12,distanceExponent:1.4,thickness:1,scale:1.1,samples:16});
+gtao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:6,rings:2,samples:16});
+gtao.blendIntensity=.9;composer.addPass(gtao);
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.42,.4,1.05);composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+/* ================= textures (all drawn in code) ================= */
+function ctex(w,h,draw,{srgb=true}={}){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h);const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANISO;return t}
+function text(x,s,px,py,size,{col='#e6e8ec',weight=700,align='center',font='Inter, Arial, sans-serif'}={}){x.fillStyle=col;x.font=`${weight} ${size}px ${font}`;x.textAlign=align;x.textBaseline='middle';x.fillText(s,px,py)}
+function brushed(x,w,h,base,amt=.06){x.fillStyle=base;x.fillRect(0,0,w,h);for(let i=0;i<h*3;i++){x.fillStyle=`rgba(${Math.random()<.5?'255,255,255':'0,0,0'},${Math.random()*amt})`;x.fillRect(0,Math.random()*h,w,1)}}
+const label=(lines,{w=512,h=256,bg='#141518',fg='#d7dadf',sizes=[70,30],alpha=false}={})=>ctex(w,h,(x)=>{if(!alpha){x.fillStyle=bg;x.fillRect(0,0,w,h)}
+  lines.forEach((s,i)=>text(x,s,w/2,h/2+(i-(lines.length-1)/2)*sizes[0]*.95,sizes[Math.min(i,sizes.length-1)],{col:fg}))});
+
+// --- motherboard PCB: traces, vias, silkscreen, copper pours. Board is 30.5 × 24.4 cm (ATX)
+const BW=30.5,BD=24.4,TW=2048,TH=Math.round(TW*BD/BW),PX=TW/BW;
+const P=(a,b)=>[(a+BW/2)*PX,(b+BD/2)*PX];
+function pcb(x,W,H,bump){
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  x.fillStyle=bump?'#000':'#0d1411';x.fillRect(0,0,W,H);
+  if(!bump){for(let i=0;i<14000;i++){x.fillStyle=`rgba(160,220,190,${rnd()*.03})`;x.fillRect(rnd()*W,rnd()*H,2,2)}
+    x.save();const [a,b]=P(2.5,5.5);x.beginPath();x.rect(a,b,W-a,H-b);x.clip();x.strokeStyle='rgba(110,170,150,.05)';x.lineWidth=5;for(let k=-H;k<W;k+=18){x.beginPath();x.moveTo(k,H);x.lineTo(k+H,0);x.stroke()}x.restore()}
+  const T=bump?'#8a8a8a':'#1c3028',POUR=bump?'#444':'rgba(60,110,90,.13)';
+  const line=(pts,w,c)=>{x.strokeStyle=c;x.lineWidth=w*PX;x.lineCap='round';x.lineJoin='round';x.beginPath();pts.forEach((p,i)=>{const [u,v]=P(p[0],p[1]);i?x.lineTo(u,v):x.moveTo(u,v)});x.stroke()};
+  const r45=(a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1];return Math.abs(dx)>Math.abs(dz)?[a,[b[0]-Math.sign(dx)*Math.abs(dz),a[1]],b]:[a,[a[0],b[1]-Math.sign(dz)*Math.abs(dx)],b]};
+  const bus=(a,b,n,sp,w=.055)=>{const hz=Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1]);for(let k=0;k<n;k++){const o=(k-(n-1)/2)*sp;line(r45(hz?[a[0],a[1]+o]:[a[0]+o,a[1]],hz?[b[0],b[1]+o]:[b[0]+o,b[1]]),w,T)}};
+  const pour=(x0,z0,x1,z1)=>{x.fillStyle=POUR;const [a,b]=P(x0,z0),[c,d]=P(x1,z1);x.fillRect(a,b,c-a,d-b)};
+  pour(-10.5,-12,3,-8.6);pour(-12,-9,-8.4,-1);pour(13,-7,15.2,0);
+  bus([-.8,-5.6],[5.2,-5.6],22,.11);bus([-.8,-3.8],[7.8,-1.5],18,.11);bus([-3.4,-2.6],[-5,3.9],20,.11);
+  bus([-5.2,-2.4],[-8.2,1.7],8,.11);bus([-.6,-3],[7.6,9.6],8,.12);bus([10.4,10.6],[14.2,10.6],8,.1);
+  bus([5.4,10.2],[-9.5,7.5],6,.1);bus([-10.6,6.8],[-11,2.4],6,.1);bus([-11.2,1.8],[-13.2,-4.6],8,.09);
+  for(let i=0;i<900;i++){let p=[rnd()*BW-BW/2,rnd()*BD-BD/2];const pts=[p];const n=1+Math.floor(rnd()*3);
+    for(let k=0;k<n;k++){const a=Math.floor(rnd()*8)*Math.PI/4,l=.25+rnd()*1.3;p=[p[0]+Math.cos(a)*l,p[1]+Math.sin(a)*l];pts.push(p)}
+    line(pts,.035+rnd()*.03,T);const [u,v]=P(p[0],p[1]);x.fillStyle=bump?'#fff':'#46705f';x.beginPath();x.arc(u,v,.06*PX,0,7);x.fill()}
+  for(let i=0;i<1600;i++){const [u,v]=P(rnd()*BW-BW/2,rnd()*BD-BD/2);x.fillStyle=bump?'#ddd':'#3a5e50';x.beginPath();x.arc(u,v,.045*PX,0,7);x.fill()}
+  // mounting holes
+  HOLES.forEach(([a,b])=>{const [u,v]=P(a,b);x.fillStyle=bump?'#fff':'#b8915a';x.beginPath();x.arc(u,v,.5*PX,0,7);x.fill();x.fillStyle=bump?'#000':'#050505';x.beginPath();x.arc(u,v,.22*PX,0,7);x.fill()});
+  // silkscreen
+  const SC=bump?'#555':'#cfd6d1';
+  const out=(x0,z0,x1,z1)=>{x.strokeStyle=SC;x.lineWidth=.035*PX;const [a,b]=P(x0,z0),[c,d]=P(x1,z1);x.strokeRect(a,b,c-a,d-b)};
+  out(-5.6,-7.6,-.4,-2.4);[5.2,6.2,7.8,8.8].forEach(sx=>out(sx-.5,-11.6,sx+.5,2.2));out(-9.8,3.6,-.2,4.8);out(-9.8,10.6,-6.8,11.6);out(-8.8,.4,.4,3);
+  [['CPU_FAN',-9,-12.1,.34],['DIMM_A1',5.2,2.7,.28],['DIMM_A2',6.2,3.2,.28],['DIMM_B1',7.8,2.7,.28],['DIMM_B2',8.8,3.2,.28],['PCIEX16_1',-5,5.3,.34],['PCIEX1_1',-8.2,12.0,.28],
+   ['M.2_1 (SOCKET 3)',-4.2,3.4,.3],['ATX_24P',13.4,-7,.3],['EPS_8P',-12.4,-9.8,.3],['SATA6G_12',13.4,9.2,.28],['BAT',2.5,8.4,.3],['BIOS',0,10.7,.26],['Q-CODE',-3,10.6,.26],
+   ['AUDIO',-11.6,11.7,.34],['F_PANEL',10,11.95,.28],['LAN 2.5G',-11,3.4,.26],['ATLAS X1  REV 1.02',4,7.6,.42],['CHA_FAN1',2,-12.1,.28]].forEach(([s,a,b,sz])=>{const [u,v]=P(a,b);text(x,s,u,v,sz*PX,{col:SC,weight:700})});
+}
+const HOLES=[[-14.3,-11.5],[11.6,-11.5],[-14.3,6.4],[11.6,2.8],[-14.3,11.5],[4.2,11.6],[1.8,-11.5]];
+const pcbTex=ctex(TW,TH,(x,w,h)=>pcb(x,w,h,false));
+const pcbBump=ctex(TW,TH,(x,w,h)=>pcb(x,w,h,true),{srgb:false});
+
+const sockTex=ctex(512,512,(x,w,h)=>{x.fillStyle='#17181b';x.fillRect(0,0,w,h);for(let i=0;i<46;i++)for(let j=0;j<46;j++){if(i>17&&i<28&&j>15&&j<30)continue;x.fillStyle=(i+j)%2?'#d2a64e':'#b88f3e';x.fillRect(12+i*10.6,12+j*10.6,3.2,3.2)}});
+const ihsTex=ctex(560,512,(x,w,h)=>{brushed(x,w,h,'#c3c7cd',.07);text(x,'QX-16',w/2,h*.36,110,{col:'#3d4046',weight:800});text(x,'16 CORES · 24 THREADS · 5.2 GHz',w/2,h*.56,30,{col:'#4a4e55',weight:600});text(x,'X3K9-0274-B  ·  2026',w/2,h*.7,26,{col:'#565a61',weight:600});
+  x.strokeStyle='#4a4e5588';x.lineWidth=3;x.beginPath();x.arc(46,h-46,14,0,7);x.stroke()});
+const capTop=ctex(128,128,(x,w,h)=>{brushed(x,w,h,'#9aa0a8',.08);x.strokeStyle='#5a5f66';x.lineWidth=6;x.beginPath();x.moveTo(30,64);x.lineTo(98,64);x.moveTo(64,30);x.lineTo(64,98);x.stroke()});
+const ramTex=(sub)=>ctex(1024,256,(x,w,h)=>{brushed(x,w,h,'#2a2d33',.09);x.fillStyle='#3a3e46';for(let i=0;i<14;i++){x.beginPath();x.moveTo(560+i*30,0);x.lineTo(530+i*30,h);x.lineTo(540+i*30,h);x.lineTo(570+i*30,0);x.fill()}
+  text(x,'VELOCITY',60,h*.42,74,{col:'#e9ebef',weight:800,align:'left'});text(x,sub,62,h*.72,34,{col:'#9ea3ab',weight:600,align:'left'})});
+const ramSpread=ramTex('32 GB · DDR5-6000 · CL30');
+const rgbTex=ctex(512,16,(x,w,h)=>{const g=x.createLinearGradient(0,0,w,0);['#ff2d55','#ff9f0a','#ffd60a','#30d158','#4ad8ff','#5e5ce6','#bf5af2','#ff2d55'].forEach((c,i,a)=>g.addColorStop(i/(a.length-1),c));x.fillStyle=g;x.fillRect(0,0,w,h)});
+rgbTex.wrapS=THREE.RepeatWrapping;
+const chipLbl=(a,b)=>ctex(256,256,(x,w,h)=>{x.fillStyle='#141517';x.fillRect(0,0,w,h);for(let i=0;i<400;i++){x.fillStyle=`rgba(255,255,255,${Math.random()*.03})`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}
+  text(x,a,w/2,h*.42,40,{col:'#a9adb4',weight:700});text(x,b,w/2,h*.62,24,{col:'#80858c',weight:600});x.fillStyle='#55595f';x.beginPath();x.arc(30,30,9,0,7);x.fill()});
+const ssdLbl=ctex(1024,280,(x,w,h)=>{x.fillStyle='#0f1012';x.fillRect(0,0,w,h);x.fillStyle='#e9ebef';x.fillRect(0,0,w,8);
+  text(x,'NVMe Gen4 · 2 TB',36,h*.36,64,{col:'#f1f2f4',weight:800,align:'left'});text(x,'7,000 MB/s read · M.2 2280',38,h*.66,34,{col:'#9ea3ab',weight:600,align:'left'});
+  for(let i=0;i<40;i++){x.fillStyle='#e9ebef';x.fillRect(780+i*5,60,(i%3)+1,120)}text(x,'S/N 7K2-55109',880,h*.82,22,{col:'#80858c'})});
+const gpuBack=ctex(1024,400,(x,w,h)=>{brushed(x,w,h,'#24272d',.08);x.fillStyle='#14161a';for(let i=0;i<26;i++)x.fillRect(560+i*16,60,7,h-120);
+  text(x,'VX 9070',60,h*.42,92,{col:'#dfe2e7',weight:800,align:'left'});text(x,'16 GB · 10,240 shader cores',64,h*.62,34,{col:'#8f949c',weight:600,align:'left'})});
+const psuSide=ctex(1024,512,(x,w,h)=>{x.fillStyle='#a9adb3';x.fillRect(0,0,w,h);x.fillStyle='#111';x.fillRect(0,0,w,110);text(x,'850 W  ·  FULLY MODULAR',40,56,54,{col:'#fff',weight:800,align:'left'});
+  text(x,'Gold-rated efficiency · 135 mm fluid-bearing fan',40,150,30,{col:'#222',weight:600,align:'left'});
+  const rows=[['DC OUTPUT','+3.3V','+5V','+12V','-12V','+5Vsb'],['MAX LOAD','22A','22A','70.8A','0.3A','3A'],['COMBINED','120W','','849.6W','3.6W','15W']];
+  rows.forEach((r,i)=>r.forEach((c,j)=>{x.strokeStyle='#333';x.lineWidth=2;x.strokeRect(40+j*150,200+i*70,150,70);text(x,c,115+j*150,235+i*70,24,{col:'#111',weight:j?600:800})}))});
+const ioTex=ctex(512,512,(x,w,h)=>{brushed(x,w,h,'#202328',.1);x.strokeStyle='#4ad8ff55';x.lineWidth=4;for(let i=0;i<6;i++){x.beginPath();x.moveTo(0,300+i*22);x.lineTo(w,180+i*22);x.stroke()}text(x,'ATLAS',w/2,120,86,{col:'#e4e6ea',weight:800})});
+const heatTex=ctex(512,256,(x,w,h)=>{brushed(x,w,h,'#2b2e34',.1);x.fillStyle='#1a1c20';for(let i=0;i<18;i++)x.fillRect(20+i*27,30,12,h-60)});
+const pchTex=ctex(512,256,(x,w,h)=>{brushed(x,w,h,'#26292e',.1);x.fillStyle='#4ad8ff';x.fillRect(0,h*.78,w,6);text(x,'ATLAS',w*.5,h*.42,72,{col:'#dfe2e6',weight:800})});
+const coolerTop=ctex(512,1024,(x,w,h)=>{brushed(x,w,h,'#18191c',.12);x.save();x.translate(w/2,h/2);x.rotate(-Math.PI/2);text(x,'FROSTLINE 120',0,-20,84,{col:'#e7e9ec',weight:800});text(x,'4 × 6 mm heat pipes · 46 fins',0,60,34,{col:'#8b9098',weight:600});x.restore()});
+const hubTex=ctex(256,256,(x,w,h)=>{x.fillStyle='#16171a';x.fillRect(0,0,w,h);x.strokeStyle='#2e3137';x.lineWidth=10;x.beginPath();x.arc(128,128,90,0,7);x.stroke();text(x,'F',128,132,110,{col:'#d8dbe0',weight:800})});
+const postCanvas=document.createElement('canvas');postCanvas.width=256;postCanvas.height=128;
+const postTex=new THREE.CanvasTexture(postCanvas);postTex.colorSpace=THREE.SRGBColorSpace;
+function drawPost(code){const x=postCanvas.getContext('2d');x.fillStyle='#080808';x.fillRect(0,0,256,128);x.fillStyle='#2a0806';text(x,'88',128,66,118,{col:'#2a0806',font:'ui-monospace, monospace',weight:800});text(x,code,128,66,118,{col:'#ff3b2f',font:'ui-monospace, monospace',weight:800});postTex.needsUpdate=true}
+drawPost('AA');
+
+/* ================= materials ================= */
+const M=(c,o={})=>new THREE.MeshPhysicalMaterial({color:c,roughness:.5,metalness:0,...o});
+const mat={
+  pcb:M('#ffffff',{map:pcbTex,bumpMap:pcbBump,bumpScale:1.4,roughness:.7,metalness:0,clearcoat:.12,clearcoatRoughness:.6,envMapIntensity:.45}),
+  edge:M('#0b0f0d',{roughness:.7}),
+  slot:M('#1b1d21',{roughness:.45}),slotLight:M('#6b7078',{roughness:.45}),
+  armor:M('#cfd3d8',{metalness:1,roughness:.22}),steel:M('#b7bcc3',{metalness:1,roughness:.3}),dark:M('#1a1c20',{metalness:.6,roughness:.38}),
+  black:M('#121316',{roughness:.55}),plastic:M('#191a1d',{roughness:.6}),gold:M('#e0b45a',{metalness:1,roughness:.18}),
+  copper:M('#d08350',{metalness:1,roughness:.22}),nickel:M('#d9dce1',{metalness:1,roughness:.16}),alu:M('#c4c9d0',{metalness:1,roughness:.32}),
+  chip:M('#101113',{roughness:.35,clearcoat:.4}),choke:M('#3c3f45',{roughness:.55,metalness:.3}),cap:M('#ffffff',{map:capTop,metalness:.9,roughness:.3}),capBody:M('#9ca2aa',{metalness:.9,roughness:.32}),
+  heat:M('#ffffff',{map:heatTex,metalness:.85,roughness:.35}),smd:M('#2a2622',{roughness:.5}),smd2:M('#6d5a3a',{roughness:.5,metalness:.3}),
+  sleeve:M('#16171a',{roughness:.75,sheen:1,sheenColor:new THREE.Color('#3a3d44'),sheenRoughness:.5}),
+  mat:M('#101114',{roughness:.95,envMapIntensity:.3}),brass:M('#caa25a',{metalness:1,roughness:.3}),white:M('#e6e7e9',{roughness:.5}),
+  substrate:M('#1f5a3a',{roughness:.45,clearcoat:.6}),fin:M('#c9ced5',{metalness:1,roughness:.28}),blade:M('#25272c',{roughness:.45}),
+  usb:M('#2c6fe0',{roughness:.45}),
+};
+const glowM=(c,i=2.5)=>M('#000',{emissive:c,emissiveIntensity:i,roughness:.4});
+const lbl=(t,o={})=>M('#ffffff',{map:t,roughness:.45,...o});
+
+/* ================= geometry helpers (units: cm; y = 0 is the board's top surface) ================= */
+const add=(p,g,m,x=0,y=0,z=0,r=[0,0,0])=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.set(...r);p.add(o);return o};
+const box=(p,w,h,d,m,x,y,z,r)=>add(p,new THREE.BoxGeometry(w,h,d),m,x,y+h/2,z,r);
+const rbox=(p,w,h,d,rad,m,x,y,z,r)=>add(p,new RoundedBoxGeometry(w,h,d,3,rad),m,x,y+h/2,z,r);
+const cyl=(p,r,h,m,x,y,z,seg=28,rot)=>add(p,new THREE.CylinderGeometry(r,r,h,seg),m,x,y+h/2,z,rot);
+const topBox=(p,w,h,d,side,topM,x,y,z)=>add(p,new THREE.BoxGeometry(w,h,d),[side,side,topM,side,side,side],x,y+h/2,z);
+const decal=(p,tex,w,h,x,y,z,r=[-Math.PI/2,0,0])=>add(p,new THREE.PlaneGeometry(w,h),M('#fff',{map:tex,alphaTest:.5,roughness:.5}),x,y,z,r);
+function inst(p,g,m,list,{ray=true}={}){const o=new THREE.InstancedMesh(g,m,list.length),d=new THREE.Object3D();
+  list.forEach((t,i)=>{d.position.set(t[0],t[1],t[2]);d.rotation.set(t[3]||0,t[4]||0,t[5]||0);const s=t[6]??1;d.scale.set(s,t[7]??s,t[8]??s);d.updateMatrix();o.setMatrixAt(i,d.matrix)});
+  o.computeBoundingBox();o.computeBoundingSphere();if(!ray)o.raycast=()=>{};p.add(o);return o}
+function tube(p,pts,r,m,seg=120,closed=false){const c=new THREE.CatmullRomCurve3(pts.map(q=>new THREE.Vector3(...q)),closed,'catmullrom',.35);add(p,new THREE.TubeGeometry(c,seg,r,10,closed),m);return c}
+const R={};
+
+function fan(size,{blades=9,frame=true,th=2.5,frameMat=mat.plastic,ring=null}={}){
+  const g=new THREE.Group(),rotor=new THREE.Group();g.add(rotor);const Rr=size*.47,rin=size*.17;
+  if(frame){const s=new THREE.Shape(),h=size/2,c=size*.07;
+    s.moveTo(-h+c,-h);s.lineTo(h-c,-h);s.quadraticCurveTo(h,-h,h,-h+c);s.lineTo(h,h-c);s.quadraticCurveTo(h,h,h-c,h);s.lineTo(-h+c,h);s.quadraticCurveTo(-h,h,-h,h-c);s.lineTo(-h,-h+c);s.quadraticCurveTo(-h,-h,-h+c,-h);
+    const hole=new THREE.Path();hole.absarc(0,0,Rr+size*.012,0,Math.PI*2,true);s.holes.push(hole);
+    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>{const ph=new THREE.Path();ph.absarc(a*(h-size*.065),b*(h-size*.065),size*.022,0,Math.PI*2,true);s.holes.push(ph)});
+    const fg=new THREE.ExtrudeGeometry(s,{depth:th,bevelEnabled:true,bevelSize:.06,bevelThickness:.06,bevelSegments:2,curveSegments:56});fg.translate(0,0,-th/2);
+    add(g,fg,frameMat);add(g,new THREE.CylinderGeometry(rin*.98,rin*.98,.25,40),frameMat,0,0,-th/2+.13,[Math.PI/2,0,0]);
+    for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;add(g,new THREE.BoxGeometry(Rr*1.02,.28,.22),frameMat,Math.cos(a)*Rr*.52,Math.sin(a)*Rr*.52,-th/2+.12,[0,0,a])}
+    add(g,new THREE.BoxGeometry(size*.04,size*.34,.1),M('#c24',{roughness:.5}),0,-Rr*.62,-th/2+.05)}
+  add(rotor,new THREE.CylinderGeometry(rin,rin*1.02,th*.72,48),mat.plastic,0,0,0,[Math.PI/2,0,0]);
+  add(rotor,new THREE.CircleGeometry(rin*.86,48),M('#fff',{map:hubTex,roughness:.5}),0,0,th*.361);
+  if(ring)R.rings=(R.rings||[]).concat(add(rotor,new THREE.TorusGeometry(rin*.93,size*.008,8,64),glowM(ring,2.2),0,0,th*.362));
+  const bs=new THREE.Shape();bs.moveTo(0,-.28);bs.bezierCurveTo(.32,-.44,.78,-.34,1,-.04);bs.bezierCurveTo(.92,.3,.5,.46,0,.3);bs.lineTo(0,-.28);
+  const L=Rr-rin*.92,bg=new THREE.ExtrudeGeometry(bs,{depth:size*.006,bevelEnabled:true,bevelSize:size*.002,bevelThickness:size*.002,bevelSegments:1,curveSegments:20});
+  bg.scale(L,L*.62,1);bg.translate(rin*.9,0,0);
+  for(let k=0;k<blades;k++){const piv=new THREE.Group();piv.rotation.z=k/blades*Math.PI*2;const b=add(piv,bg,mat.blade);b.rotation.x=.5;rotor.add(piv)}
+  return {g,rotor};
+}
+
+/* ================= the build ================= */
+function buildPC(){
+  const asm=new THREE.Group(),model=new THREE.Group();asm.add(model);
+  const grp=n=>{const g=new THREE.Group();g.name=n;model.add(g);return g};
+  const board=grp('board'),cables=grp('cables');
+  const P_={};['psu','bios','cpu','cooler','ram','ssd','chipset','gpu','net'].forEach(n=>P_[n]=grp(n));
+
+  // desk mat + board + standoffs + screws
+  rbox(asm,64,.4,40,.18,mat.mat,-7.5,-1.2,2);
+  box(board,BW,.16,BD,mat.edge,0,-.16,0);
+  add(board,new THREE.PlaneGeometry(BW,BD),mat.pcb,0,.001,0,[-Math.PI/2,0,0]);
+  HOLES.forEach(([x,z])=>{cyl(board,.32,.64,mat.brass,x,-.8,z,6);cyl(board,.42,.14,mat.nickel,x,0,z,24);add(board,new THREE.BoxGeometry(.5,.03,.07),mat.dark,x,.15,z,[0,.6,0]);add(board,new THREE.BoxGeometry(.5,.03,.07),mat.dark,x,.15,z,[0,-.97,0])});
+
+  // --- CPU socket (board) + CPU (part)
+  box(board,4.9,.32,5.6,mat.black,-3,0,-5);
+  topBox(board,4.1,.34,4.9,mat.black,M('#fff',{map:sockTex,roughness:.4,metalness:.4}),-3,0,-5);
+  const lp=new THREE.Group();lp.position.set(-3,.34,-5);board.add(lp);
+  [[0,-2.65,4.6,.42],[0,2.65,4.6,.42]].forEach(([x,z,w,d])=>box(lp,w,.05,d,mat.steel,x,0,z));
+  [[-2.15,0],[2.15,0]].forEach(([x,z])=>box(lp,.42,.05,4.9,mat.steel,x,0,z));
+  cyl(lp,.07,5.4,mat.steel,2.75,.06,0,12,[Math.PI/2,0,0]);add(lp,new THREE.BoxGeometry(.6,.12,.18),mat.steel,3.0,.15,-2.7);
+  const cpu=P_.cpu;
+  box(cpu,3.75,.12,4.5,mat.substrate,-3,.36,-5);
+  inst(cpu,new THREE.BoxGeometry(.12,.05,.22),mat.gold,[...Array(28)].map((_,i)=>[-3+(i%14-6.5)*.24,.5,-5+(i<14?-2.05:2.05)]),{ray:false});
+  const ihs=add(cpu,new THREE.BoxGeometry(3.2,.32,3.7),[mat.nickel,mat.nickel,M('#fff',{map:ihsTex,metalness:1,roughness:.24}),mat.nickel,mat.nickel,mat.nickel],-3,.48+.16,-5);
+  R.ihs=ihs;
+  box(cpu,1.0,.04,1.5,M('#30343a',{roughness:.3}),-3,.47,-5); // die hint (seen when lifted from below)
+
+  // --- VRM: chokes, power stages, caps, heatsinks
+  const chokes=[];for(let i=0;i<11;i++)chokes.push([-9.2+i*1.05,.42,-9.4]);for(let i=0;i<6;i++)chokes.push([-8.4,.42,-8.3+i*1.05]);
+  inst(board,new RoundedBoxGeometry(.9,.84,.9,2,.08),mat.choke,chokes);
+  inst(board,new THREE.BoxGeometry(.5,.08,.25),M('#d4d6da',{metalness:1,roughness:.4}),chokes.map(c=>[c[0],c[1]+.43,c[2]]),{ray:false});
+  const caps=[];for(let i=0;i<10;i++)caps.push([-9+i*1.05,0,-8.4]);for(let i=0;i<5;i++)caps.push([-7.35,0,-7.6+i*1.05]);
+  inst(board,new THREE.CylinderGeometry(.3,.3,.8,20),mat.capBody,caps.map(c=>[c[0],.4,c[2]]));
+  inst(board,new THREE.CylinderGeometry(.29,.29,.02,20),mat.cap,caps.map(c=>[c[0],.81,c[2]]),{ray:false});
+  const vh=new THREE.Group();board.add(vh);
+  topBox(vh,12.4,2.5,1.7,mat.dark,mat.heat,-3.4,0,-11.2);
+  inst(vh,new THREE.BoxGeometry(.12,.9,1.7),mat.dark,[...Array(40)].map((_,i)=>[-9.5+i*.31,2.95,-11.2]));
+  topBox(vh,1.9,3,8.2,mat.dark,mat.heat,-10.4,0,-5.2);
+  inst(vh,new THREE.BoxGeometry(1.9,.9,.12),mat.dark,[...Array(26)].map((_,i)=>[-10.4,3.45,-9.1+i*.31]));
+  box(vh,12.4,.06,.12,glowM(ACC,1.6),-3.4,2.4,-10.33);
+
+  // --- rear I/O: shroud + ports
+  const io=new THREE.Group();board.add(io);
+  rbox(io,2.4,3.9,11.4,.15,M('#fff',{map:ioTex,metalness:.8,roughness:.35}),-12.7,0,-6.2);
+  box(io,.08,3.6,11,glowM(ACC,1.4),-11.48,.15,-6.2);
+  const port=(z,w,h,y,m,inner)=>{box(io,2.2,h,w,m,-14.95,y,z);if(inner)box(io,.05,h*.55,w*.7,inner,-16.06,y+h*.22,z)};
+  [-11,-9.2].forEach(z=>{port(z,1.4,1.5,0,mat.steel,mat.usb);port(z,1.4,1.5,1.6,mat.steel,mat.usb)});
+  port(-7.4,1.6,1.1,.1,mat.steel,mat.black);port(-7.4,1.6,1.1,1.4,mat.steel,mat.black);
+  port(-2.8,1.0,.5,.3,mat.steel,mat.black);port(-2.8,1.0,.5,1.1,mat.steel,mat.black);
+  ['#4ac94a','#2a8fe0','#e04a8a'].forEach((c,i)=>{cyl(io,.4,2.0,M(c,{roughness:.4}),-14.9,.45,-1.3+i*0,24,[0,0,Math.PI/2]).position.set(-14.9,.5+i*.95,-1.3)});
+  box(io,.1,4,12,mat.steel,-16.1,-.4,-6.2);
+
+  // --- network: RJ45 jack + 2.5G PHY + magnetics (part)
+  const net=P_.net;
+  box(net,2.3,1.5,1.7,mat.steel,-14.9,.1,-4.9);
+  box(net,.06,1.0,1.25,mat.black,-16.06,.2,-4.9);
+  box(net,.07,.22,.36,mat.black,-16.07,1.1,-4.9);
+  R.ledL=box(net,.06,.16,.26,glowM('#38ff6a',3),-16.07,1.38,-5.45);
+  R.ledA=box(net,.06,.16,.26,glowM('#ffae2a',3),-16.07,1.38,-4.35);
+  topBox(net,1,.12,1,mat.chip,lbl(chipLbl('2.5G LAN','PHY · 2025')),-11,0,2.2);
+  topBox(net,.9,.4,.6,mat.black,lbl(chipLbl('MAG','LAN XFMR')),-12.4,0,.6);
+
+  // --- DIMM slots (board) + RAM sticks (part)
+  [5.2,6.2,7.8,8.8].forEach(x=>{box(board,.72,1.0,13.6,x===6.2||x===8.8?mat.slot:mat.slotLight,x,0,-4.7);
+    [[-11.55,.3],[2.15,-.3]].forEach(([z,r])=>box(board,.6,1.25,.5,mat.slotLight,x,.2,z,[r,0,0]))});
+  const ram=P_.ram;R.rgb=[];
+  [6.2,8.8].forEach(x=>{const s=new THREE.Group();s.position.x=x;ram.add(s);
+    box(s,.12,3.1,13.3,M('#1a4d33',{roughness:.45}),0,.55,-4.7);
+    inst(s,new THREE.BoxGeometry(.09,.25,.05),mat.gold,[...Array(60)].map((_,i)=>[(i%2?.07:-.07),.72,-11+i*.21]),{ray:false});
+    const chips=[];for(let i=0;i<8;i++)[-1,1].forEach(sd=>chips.push([sd*.11,2.05,-10.4+i*1.6]));
+    inst(s,new THREE.BoxGeometry(.08,1.05,1.15),mat.chip,chips);
+    [-1,1].forEach(sd=>{rbox(s,.16,3.4,13.4,.06,mat.dark,sd*.2,.9,-4.7);
+      const d=decal(s,ramSpread,13,3.2,sd*.29,2.62,-4.7,[0,sd*Math.PI/2,0]);d.material.alphaTest=0;});
+    rbox(s,.56,.38,13.2,.12,M('#f2f2f2',{transmission:.6,roughness:.25,thickness:.3,emissive:'#fff',emissiveMap:rgbTex,emissiveIntensity:2.6}),0,4.3,-4.7);
+  });
+
+  // --- PCIe slots (board)
+  box(board,9.2,1.15,.82,mat.slot,-5,0,4.2);box(board,9.3,.35,.95,mat.armor,-5,.85,4.2);box(board,.3,1.4,.95,mat.armor,-.35,0,4.2);
+  box(board,2.6,1.1,.75,mat.slot,-8.2,0,11.1);
+
+  // --- M.2 slot + NVMe SSD (part)
+  box(board,.7,.5,2.3,mat.black,-8.7,0,1.7);cyl(board,.25,.38,mat.brass,.3,0,1.7,6);
+  const ssd=P_.ssd;
+  box(ssd,8.2,.08,2.2,M('#0f3a26',{roughness:.45}),-4.25,.38,1.7);
+  inst(ssd,new THREE.BoxGeometry(.32,.02,.1),mat.gold,[...Array(14)].map((_,i)=>[-8.2,.47,.95+i*.11]),{ray:false});
+  topBox(ssd,1.3,.12,1.3,mat.chip,lbl(chipLbl('CTRL','PCIe 4.0 ×4')),-6.8,.46,1.7);
+  topBox(ssd,.9,.1,1.1,mat.chip,lbl(chipLbl('DRAM','1 GB LPDDR4')),-5.4,.46,1.7);
+  [-3.6,-1.5].forEach(x=>topBox(ssd,1.6,.12,1.8,mat.chip,lbl(chipLbl('NAND','1 TB · 232L')),x,.46,1.7));
+  add(ssd,new THREE.PlaneGeometry(6.4,1.75),M('#fff',{map:ssdLbl,roughness:.35,clearcoat:.5}),-3.6,.6,1.7,[-Math.PI/2,0,0]);
+  cyl(ssd,.32,.12,mat.nickel,.3,.38,1.7,20);
+  R.ssdLed=box(ssd,.18,.06,.1,glowM('#4ad8ff',0),-7.9,.46,2.6);
+
+  // --- chipset (part)
+  const pch=P_.chipset;
+  topBox(pch,1.6,.12,1.6,mat.chip,lbl(chipLbl('PCH','24 lanes')),8,0,10.6);
+  rbox(pch,5.2,1.1,2.6,.15,M('#fff',{map:pchTex,metalness:.85,roughness:.3}),8,.12,10.6);
+  box(pch,5.2,.05,.1,glowM(ACC,2),8,.7,11.92);
+
+  // --- connectors, headers, SATA, small chips (board)
+  box(board,1.0,1.2,5.4,mat.white,14.2,0,-3.6);box(board,2.3,1.2,1.1,mat.black,-12.6,0,-10.1);
+  [[-9,-12],[2,-12],[12.4,-12]].forEach(([x,z])=>box(board,.9,.65,.32,mat.white,x,0,z));
+  [[14.6,9.9],[14.6,11.1]].forEach(([x,z])=>{box(board,1.1,.85,.95,mat.black,x,0,z);box(board,1.1,.85,.95,mat.black,x,.9,z)});
+  box(board,3.2,.7,.55,mat.usb,14.6,0,2.4);
+  const pins=[];[[6.5,11.75,10],[10.4,11.75,10],[-11.8,11.75,6]].forEach(([x0,z,n])=>{box(board,n*.254+.1,.25,.6,mat.black,x0+n*.127,0,z);for(let i=0;i<n;i++)[-.127,.127].forEach(o=>pins.push([x0+.127+i*.254,.55,z+o]))});
+  inst(board,new THREE.BoxGeometry(.06,.6,.06),mat.gold,pins,{ray:false});
+  topBox(board,.9,.12,.9,mat.chip,lbl(chipLbl('S-I/O','NCT-7')),11.5,0,6);
+  topBox(board,.8,.1,.8,mat.chip,lbl(chipLbl('CODEC','7.1 HD')),-12.4,0,9.4);
+  inst(board,new THREE.CylinderGeometry(.28,.28,.75,20),M('#c8a24a',{metalness:.6,roughness:.35}),[...Array(8)].map((_,i)=>[-13.6+(i%4)*.75,.375,8+Math.floor(i/4)*.75]));
+  box(board,.06,.02,4.5,M('#cfd6d1',{roughness:.6}),-10.2,0,9.6);
+
+  // SMD scatter (resistors / caps) avoiding big parts
+  const busy=[[-5.8,-.2,-7.8,-2.2],[-12,3.6,-12.2,-7.6],[-16,-11,-12.2,0],[4.6,9.4,-11.8,2.6],[-9.8,-.1,3.6,4.9],[-9,.6,.4,3],[5.3,10.8,9.2,12],[13.6,15.3,-6.4,-.8],[13.9,15.3,9.2,11.8],[-13.8,-11.4,7.6,9.2],[1.4,3.6,8.8,11],[-9.6,-6.8,10.5,11.8]];
+  let sd=11;const rr=()=>(sd=(sd*48271)%2147483647)/2147483647;const smd=[],smd2=[];
+  for(let i=0;i<2400&&smd.length+smd2.length<1500;i++){const x=rr()*29-14.5,z=rr()*23.4-11.7;if(busy.some(b=>x>b[0]&&x<b[1]&&z>b[2]&&z<b[3]))continue;
+    (rr()<.75?smd:smd2).push([x,.04,z,0,rr()<.5?0:Math.PI/2,0,1])}
+  inst(board,new THREE.BoxGeometry(.2,.08,.1),mat.smd,smd,{ray:false});
+  inst(board,new THREE.BoxGeometry(.16,.1,.08),mat.smd2,smd2,{ray:false});
+
+  // --- firmware: BIOS flash, CMOS battery, Q-code display (part)
+  const bios=P_.bios;
+  topBox(bios,.6,.15,.5,mat.chip,lbl(chipLbl('BIOS','256 Mb SPI')),0,0,11.3);
+  inst(bios,new THREE.BoxGeometry(.06,.05,.14),mat.steel,[...Array(8)].map((_,i)=>[-.2+(i%4)*.13,.03,11.3+(i<4?-.3:.3)]),{ray:false});
+  cyl(bios,1.15,.22,mat.black,2.5,0,9.9,40);
+  const coin=cyl(bios,1.0,.32,mat.nickel,2.5,.1,9.9,48);
+  add(bios,new THREE.CircleGeometry(.95,48),M('#fff',{map:label(['CR2032','3V  LITHIUM'],{w:256,h:256,bg:'#c9ccd1',fg:'#3a3d42',sizes:[54,30]}),metalness:1,roughness:.25}),2.5,.43,9.9,[-Math.PI/2,0,0]);
+  box(bios,1.5,.3,.9,mat.black,-3,0,11.3);
+  add(bios,new THREE.PlaneGeometry(1.3,.7),M('#000',{emissive:'#fff',emissiveMap:postTex,emissiveIntensity:2.2,map:postTex}),-3,.31,11.3,[-Math.PI/2,0,0]);
+  box(bios,.5,.25,.5,mat.black,-5,0,11.4);cyl(bios,.17,.12,M('#e33',{roughness:.4}),-5,.25,11.4,20);
+
+  // --- CPU cooler: copper base, 4 heat pipes, 46 fins, top cover, 120 mm fan (part)
+  const cool=P_.cooler;
+  box(cool,4.2,.55,4.2,mat.copper,-3,.8,-5);
+  box(cool,9,.25,1.2,mat.dark,-3,1.35,-5);
+  [-1,1].forEach(s=>cyl(cool,.22,.6,mat.nickel,-3+s*4.2,.8,-5,16));
+  const zs=[-6.35,-5.45,-4.55,-3.65];
+  zs.forEach(z=>tube(cool,[[-4.9,15.4,z],[-4.9,9,z],[-4.9,3.5,z],[-4.6,1.6,z],[-3.8,1.15,z],[-2.2,1.15,z],[-1.4,1.6,z],[-1.1,3.5,z],[-1.1,9,z],[-1.1,15.4,z]],.3,mat.copper,160));
+  zs.forEach(z=>[-4.9,-1.1].forEach(x=>cyl(cool,.3,.2,mat.nickel,x,15.4,z,16)));
+  inst(cool,new THREE.BoxGeometry(5.4,.05,12.2),mat.fin,[...Array(46)].map((_,i)=>[-3,3.2+i*.26,-5]));
+  inst(cool,new THREE.BoxGeometry(5.4,.32,.05),mat.fin,[...Array(46)].map((_,i)=>[-3,3.1+i*.26,-11.08]).concat([...Array(46)].map((_,i)=>[-3,3.1+i*.26,1.08])),{ray:false});
+  topBox(cool,5.6,.35,12.4,mat.black,M('#fff',{map:coolerTop,roughness:.4,metalness:.5}),-3,15.15,-5);
+  box(cool,5.62,.06,12.42,glowM(ACC,1.8),-3,15.08,-5);
+  const cf=fan(12,{blades:9,ring:ACC,th:2.5});cf.g.rotation.y=Math.PI/2;cf.g.position.set(.75,9.2,-5);cool.add(cf.g);R.coolerRotor=cf.rotor;
+  [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([a,b])=>box(cool,.25,.25,.9,mat.steel,-.4,9.2+a*5.6-.12,-5+b*5.6));
+
+  // --- graphics card: PCB, finger, backplate, 82 fins, shroud, 3 fans, RGB, power, bracket (part)
+  const gpu=P_.gpu,gx0=-11.3,gx1=17,gL=gx1-gx0,gc=(gx0+gx1)/2;
+  box(gpu,gL,11.2,.16,M('#13201a',{roughness:.5}),gc,.4,4.2);
+  inst(gpu,new THREE.BoxGeometry(.11,.5,.18),mat.gold,[...Array(64)].map((_,i)=>[-9.3+i*.135,.95,4.2]),{ray:false});
+  add(gpu,new THREE.BoxGeometry(gL,10.8,.2),[mat.dark,mat.dark,mat.dark,mat.dark,mat.dark,M('#fff',{map:gpuBack,metalness:.85,roughness:.35})],gc,6.1,3.95);
+  inst(gpu,new THREE.BoxGeometry(.05,9.6,4.5),mat.fin,[...Array(82)].map((_,i)=>[-10.6+i*.335,6.4,6.75]));
+  [-1,0,1].forEach(k=>tube(gpu,[[gx0+1,2.4+k*.9+3,5.2],[gc,2.4+k*.9+3,5.0],[gx1-1,2.4+k*.9+3,5.2]],.28,mat.nickel,40));
+  const fx=[gc-8.4,gc,gc+8.4],cuts=[gx0,gc-4.2,gc+4.2,gx1],shM=M('#2b2e34',{metalness:.75,roughness:.32});
+  fx.forEach((cx,k)=>{const a=cuts[k],b=cuts[k+1],sh=new THREE.Shape();
+    sh.moveTo(a,.9);sh.lineTo(k===2?b-1.2:b,.9);if(k===2)sh.lineTo(b,2.2);sh.lineTo(b,11.9);sh.lineTo(k===0?a+1.2:a,11.9);if(k===0)sh.lineTo(a,10.6);sh.lineTo(a,.9);
+    const h=new THREE.Path();h.absarc(cx,6.4,4.05,0,Math.PI*2,true);sh.holes.push(h);
+    add(gpu,new THREE.ExtrudeGeometry(sh,{depth:.45,bevelEnabled:false,curveSegments:72}),shM,0,0,9.05)});
+  fx.forEach(x=>{const r=add(gpu,new THREE.TorusGeometry(4.08,.09,10,80),glowM(ACC,1.6),x,6.4,9.55);});
+  [[gc-4.2,1.6],[gc+4.2,1.6],[gc-4.2,11.2],[gc+4.2,11.2]].forEach(([x,y])=>box(gpu,3.4,.18,.12,M('#8a8f97',{metalness:1,roughness:.25}),x,y,9.62,[0,0,y>5?-.18:.18]));
+  R.gpuRotors=fx.map(x=>{const f=fan(9,{blades:11,frame:false,th:1.4});f.g.position.set(x,6.4,8.6);gpu.add(f.g);return f.rotor});
+  box(gpu,gL-2.4,.32,4.4,mat.dark,gc,11.6,6.9);
+  rbox(gpu,20,.3,.7,.12,M('#fff',{emissive:'#fff',emissiveMap:rgbTex,emissiveIntensity:2.4,roughness:.3}),gc+.6,11.92,8.7);
+  decal(gpu,label(['VX 9070'],{w:512,h:128,alpha:true,fg:'#e8eaee',sizes:[86]}),5,1.2,gc-6.8,11.95,6.4,[-Math.PI/2,0,0]);
+  topBox(gpu,2.0,.9,1.1,mat.black,M('#222',{roughness:.5}),12.6,11.9,6.2);
+  box(gpu,.1,12.6,3.6,mat.steel,gx0-.1,-.6,6.1);
+  [[2.2,5.2],[4.2,5.2],[6.2,5.2],[8.2,5.2]].forEach(([y,z],i)=>box(gpu,.12,.7,1.2,i===1?mat.steel:mat.black,gx0-.18,y,z+(i%2?1.1:0)));
+
+  // --- power supply: housing with fan grille, modular panel, label (part)
+  const psu=P_.psu,px=-25,pz=5;
+  [[0,-.8,0,14,.1,15],[0,-.8,7.45,14,8.6,.1],[0,-.8,-7.45,14,8.6,.1],[-6.95,-.8,0,.1,8.6,15],[6.95,-.8,0,.1,8.6,15]].forEach(([x,y,z,w,h,d])=>box(psu,w,h,d,M('#1b1d21',{metalness:.65,roughness:.42}),px+x,y,pz+z));
+  const tp=new THREE.Shape();tp.moveTo(-7,-7.5);tp.lineTo(7,-7.5);tp.lineTo(7,7.5);tp.lineTo(-7,7.5);tp.lineTo(-7,-7.5);const th=new THREE.Path();th.absarc(0,0,6.2,0,Math.PI*2,true);tp.holes.push(th);
+  add(psu,new THREE.ExtrudeGeometry(tp,{depth:.12,bevelEnabled:false,curveSegments:64}),M('#1b1d21',{metalness:.65,roughness:.42}),px,7.8,pz,[-Math.PI/2,0,0]).position.y=7.68;
+  box(psu,13.6,.1,14.6,mat.black,px,4.5,pz);
+  const pf=fan(12.4,{blades:9,frame:false,th:1.6});pf.g.rotation.x=-Math.PI/2;pf.g.position.set(px,6.6,pz);psu.add(pf.g);R.psuRotor=pf.rotor;
+  [2,3.4,4.8,6.0].forEach(r=>add(psu,new THREE.TorusGeometry(r,.05,6,80),mat.steel,px,7.95,pz,[Math.PI/2,0,0]));
+  for(let k=0;k<8;k++){const a=k*Math.PI/4;add(psu,new THREE.BoxGeometry(6.1,.05,.1),mat.steel,px+Math.cos(a)*3.05,7.95,pz+Math.sin(a)*3.05,[0,-a,0])}
+  add(psu,new THREE.CircleGeometry(1.3,40),M('#fff',{map:hubTex,roughness:.5}),px,7.96,pz,[-Math.PI/2,0,0]);
+  add(psu,new THREE.PlaneGeometry(13,6.5),M('#fff',{map:psuSide,roughness:.5}),px,3.6,pz+7.52);
+  const mp=[];for(let r=0;r<2;r++)for(let c=0;c<5;c++)mp.push([px+7.02,1.6+r*2.2,pz-5+c*2.4]);
+  inst(psu,new THREE.BoxGeometry(.12,1.5,1.9),mat.black,mp);
+  box(psu,.1,1.8,3,mat.black,px-7.02,4.6,pz+3);box(psu,.12,.9,.5,M('#c22',{roughness:.4}),px-7.05,5,pz-1.5);
+
+  // --- cables: 24-pin, EPS, GPU 12V, Ethernet (board-level, follow nothing when parts lift)
+  function bundle(pts,cols,rows,sp,r){const c=new THREE.CatmullRomCurve3(pts.map(q=>new THREE.Vector3(...q)),false,'catmullrom',.4),N=80,up=new THREE.Vector3(0,1,0);
+    const base=c.getSpacedPoints(N),tan=[...Array(N+1)].map((_,i)=>c.getTangentAt(i/N));
+    for(let a=0;a<cols;a++)for(let b=0;b<rows;b++){const pp=base.map((p,i)=>{let side=new THREE.Vector3().crossVectors(tan[i],up);if(side.lengthSq()<1e-4)side.set(1,0,0);side.normalize();const u2=new THREE.Vector3().crossVectors(side,tan[i]).normalize();
+      return p.clone().addScaledVector(side,(a-(cols-1)/2)*sp).addScaledVector(u2,(b-(rows-1)/2)*sp)});
+      add(cables,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pp),N*2,r,8),mat.sleeve)}
+    return c}
+  R.c24=bundle([[-17.9,2.6,-1.6],[-17.6,2.2,-12.6],[-14,1.8,-14.6],[0,1.6,-15],[13,1.6,-14.6],[17.8,1.6,-11],[18.4,1.5,-5.5],[17.2,1.2,-3.6],[15.4,.7,-3.6]],6,2,.36,.17);
+  box(cables,1.3,1.05,5.3,mat.black,15.3,.15,-3.6);
+  R.cEps=bundle([[-17.9,6,-.5],[-17.2,7,-6],[-15.5,6.2,-12.2],[-12.6,4.2,-10.1],[-12.6,1.9,-10.1]],4,2,.36,.17);
+  box(cables,2.3,1.2,1.15,mat.black,-12.6,1.2,-10.1);
+  R.cGpu=bundle([[-17.9,4.2,8],[-16,9.5,4.6],[-9,14,2.6],[4,14,2.6],[10.8,13.8,4.4],[12.6,13.4,6.2],[12.6,12.9,6.2]],4,2,.36,.17);
+  box(cables,2,1.1,1.1,mat.black,12.6,12.8,6.2);
+  R.cNet=tube(cables,[[-16.9,.95,-4.9],[-19,.9,-4.9],[-22,.0,-5.5],[-27,-.3,-6.5],[-33,-.5,-9]],.3,M('#2f6fbf',{roughness:.55}),80);
+  rbox(cables,1.9,1.05,1.3,.12,M('#d9e4ef',{transmission:.5,roughness:.2,thickness:.4}),-17.05,.43,-4.9);
+  // cable combs
+  [[.3,R.c24],[.55,R.c24],[.5,R.cGpu],[.4,R.cEps]].forEach(([t,c])=>{const p=c.getPointAt(t),tg=c.getTangentAt(t);const m=add(cables,new THREE.BoxGeometry(.5,.9,2.4),M('#0e0f11',{roughness:.6}),p.x,p.y,p.z);m.lookAt(p.clone().add(tg))});
+
+  asm.scale.setScalar(.1);asm.position.y=.16;
+  return {asm,model};
+}
+
+/* ================= signal flows: glowing traces + moving packets ================= */
+const fxRoot=new THREE.Group();
+const FLOWS=[];
+function flow(id,col,parts,lanes,speed,{r=.06,dots=4,size=.2,curved=false}={}){
+  const c=new THREE.Color(col),tubeM=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.35,toneMapped:false,depthWrite:false});
+  const curves=lanes.map(pts=>{let cv;if(curved)cv=new THREE.CatmullRomCurve3(pts.map(q=>new THREE.Vector3(...q)));else{cv=new THREE.CurvePath();for(let i=0;i<pts.length-1;i++)cv.add(new THREE.LineCurve3(new THREE.Vector3(...pts[i]),new THREE.Vector3(...pts[i+1])))}
+    if(r)fxRoot.add(new THREE.Mesh(new THREE.TubeGeometry(cv,curved?120:Math.max(8,pts.length*8),r,6),tubeM));return cv});
+  const dm=new THREE.MeshBasicMaterial({color:c.clone().multiplyScalar(3.2),toneMapped:false,transparent:true});
+  const im=new THREE.InstancedMesh(new THREE.SphereGeometry(size,12,8),dm,curves.length*dots);fxRoot.add(im);
+  FLOWS.push({id,parts,curves,im,dm,tubeM,speed,dots,t:Math.random(),vis:1});
+}
+function makeFlows(){
+  const Y=.16;
+  flow('mem',COL.me,['cpu','ram'],[-6.3,-5.7,-4.3,-3.7].map((z,i)=>[[-1,Y,z],[3+i*.3,Y,z],[i<2?6.2:8.8,Y,z]]),()=>.18+world.load*.7+world.burst.mem);
+  flow('gpu',COL.pc,['cpu','gpu','chipset'],[-.6,0,.6].map(o=>[[-3.6+o,Y,-2.4],[-3.6+o,Y,-.2],[-5.2+o,Y,1.4],[-5.2+o,Y,4]]),()=>.12+world.gpu*.9+world.burst.gpu);
+  flow('ssd',COL.pc,['cpu','ssd','chipset'],[-.3,.3].map(o=>[[-4.6,Y,-2.6+o],[-6.2,Y,-1+o],[-6.2,Y,.6+o*0],[-8.4,Y,1.7+o]]),()=>.12+world.burst.ssd);
+  flow('dmi',COL.da,['cpu','chipset','net'],[-.25,.25].map(o=>[[-.8,Y,-3+o],[2.6,Y,.4+o],[2.6+o,Y,6],[6.4+o,Y,9.8]]),()=>.2+world.burst.dmi+world.burst.net*.5);
+  flow('net',COL.da,['net','chipset'],[[[5.6,Y,10.4],[-1,Y,10.4],[-2.6,Y,8.8],[-9.6,Y,8.8],[-10.6,Y,7.8],[-10.6,Y,2.8],[-11.6,Y,1.6],[-12.8,Y,1.6],[-13.4,Y,1],[-13.4,Y,-4.9],[-16.2,Y+.9,-4.9]]],()=>.15+world.burst.net,{dots:6});
+  const up=c=>c.getSpacedPoints(30).map(p=>[p.x,p.y+.55,p.z]);
+  flow('pw24',COL.pw,['psu'],[up(R.c24)],()=>.1+dcW()/1400+world.burst.pw,{r:0,curved:true,dots:7,size:.26});
+  flow('pwEps',COL.pw,['psu','cpu'],[up(R.cEps)],()=>.1+cpuW()/500+world.burst.pw,{r:0,curved:true,dots:4,size:.26});
+  flow('pwGpu',COL.pw,['psu','gpu'],[up(R.cGpu)],()=>.1+gpuW()/600+world.burst.pw,{r:0,curved:true,dots:6,size:.26});
+  flow('vrm',COL.pw,['psu','cpu'],[[[-8.4,Y,-9.3],[-5.6,Y,-9.3],[-4.4,Y,-7.6]],[[-7.4,Y,-8.2],[-7.4,Y,-6],[-5.4,Y,-5.2]]],()=>.1+cpuW()/400);
+}
+
+/* ================= widget helpers ================= */
+const probe=$('#probe');
+const col=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
+const pal=()=>({ink:col('--ink'),mute:col('--mute'),acc:col('--acc'),line:col('--line')});
+function prep(c,h){const d=devicePixelRatio||1,w=c.clientWidth||360;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}c.style.height=h+'px';const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);x.font='12px Inter,sans-serif';return [x,w]}
+const sl=(id,label,min,max,step,val)=>`<label class="sl"><span>${label}<b id="${id}v"></b></span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></label>`;
+function axes(x,w,h,c,xl,yl){x.strokeStyle=c.line;x.lineWidth=1;x.beginPath();x.moveTo(34,8);x.lineTo(34,h-22);x.lineTo(w-8,h-22);x.stroke();x.fillStyle=c.mute;x.textAlign='right';x.fillText(xl,w-8,h-6);x.save();x.translate(12,(h-22)/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText(yl,0,0);x.restore()}
+const bars=rows=>rows.map(([l,v,c,t,cls=''])=>`<div class="bar ${cls}"><span>${l}</span><i style="--w:${Math.max(0,Math.min(100,v)).toFixed(1)}%;--c:${c}"></i><b>${t}</b></div>`).join('');
+const fmtNs=n=>n<1000?`${n} ns`:n<1e6?`${(n/1000).toFixed(0)} µs`:`${(n/1e6).toFixed(0)} ms`;
+const fmtS=s=>s<60?`${s.toFixed(s<10?1:0)} s`:s<3600?`${(s/60).toFixed(1)} min`:s<86400?`${(s/3600).toFixed(1)} h`:`${(s/86400).toFixed(0)} days`;
+
+/* ================= PARTS (tour order: power button → network) ================= */
+const PARTS=[
+ {id:'psu',name:'Power supply',lift:4,info:'Turns wall AC into steady 12 V, 5 V and 3.3 V DC. The fan stays still until the load gets high.',
+  specs:[['Rating','850 W, fully modular'],['Efficiency','Up to about 92%'],['Main rail','+12 V, 70 A']],
+  widget(el){
+   el.innerHTML=`<canvas id="pc"></canvas>${sl('pl','CPU load',0,100,1,world.load*100)}${sl('pg','GPU load',0,100,1,world.gpu*100)}<div id="pb"></div><p class="note" id="pn"></p>`;
+   const draw=()=>{world.load=$('#pl').value/100;world.gpu=$('#pg').value/100;$('#plv').textContent=$('#pl').value+'%';$('#pgv').textContent=$('#pg').value+'%';
+    const dc=dcW(),f=dc/850,e=effAt(f),wall=dc/e,c=pal(),h=130,[x,w]=prep($('#pc'),h),X=v=>34+v*(w-44),Y=v=>h-22-(v-.8)/.14*(h-34);
+    axes(x,w,h,c,'load (0–850 W) →','efficiency');x.strokeStyle=c.acc;x.lineWidth=2.5;x.beginPath();for(let i=0;i<=100;i++){const v=i/100+.02;i?x.lineTo(X(v),Y(effAt(v))):x.moveTo(X(v),Y(effAt(v)))}x.stroke();
+    x.fillStyle=c.ink;x.beginPath();x.arc(X(f),Y(e),5,0,7);x.fill();x.textAlign='left';x.fillText(`${(e*100).toFixed(1)}%`,X(f)+8,Y(e)-6);
+    $('#pb').innerHTML=bars([['CPU',cpuW()/850*100,COL.pw,`${cpuW().toFixed(0)} W`],['GPU',gpuW()/850*100,COL.pw,`${gpuW().toFixed(0)} W`],['Rest of board',55/850*100,COL.pw,'55 W'],['From the wall',wall/850*100,'var(--mute)',`${wall.toFixed(0)} W`]]);
+    $('#pn').textContent=psuRPM()?`PSU fan spinning at ${psuRPM().toFixed(0)} rpm. ${(wall-dc).toFixed(0)} W is lost as heat.`:`Under 340 W, so the PSU fan is off (semi-passive mode). ${(wall-dc).toFixed(0)} W is lost as heat.`};
+   el.oninput=draw;draw()}},
+ {id:'bios',name:'Firmware & boot',lift:3,hide:['gpu'],info:'The flash chip holds UEFI firmware. It wakes the hardware, tests it and hands off to the OS. The two-digit display shows each step’s code.',
+  specs:[['Flash','256 Mb SPI chip'],['Settings kept by','CR2032 coin cell'],['Boot time','About 8–15 s']],
+  widget(el,G){
+   const S=[['01','Power good','psu','PSU rails are stable, so it signals the board to start.'],['10','CPU reset','cpu','The CPU wakes and fetches its first instruction from the flash chip.'],['19','Firmware runs','bios','UEFI code loads from the SPI flash and sets up the chipset.'],
+     ['4F','Memory training','ram','Firmware tunes timing for each RAM stick (it’s slow on first boot).'],['92','PCIe scan','chipset','Every device on the PCIe lanes is found and given an address.'],['99','Graphics on','gpu','The GPU’s own firmware runs and draws the logo.'],
+     ['A2','Boot drive','ssd','The bootloader is read from the NVMe SSD into RAM.'],['AA','OS running','net','Control passes to the operating system and the network link comes up.']];
+   let k=-1,timer=0;el.innerHTML=`<ol class="steps" id="bs">${S.map((s,i)=>`<li data-i="${i}"><b>${s[0]}</b><span>${s[1]}</span></li>`).join('')}</ol><div class="row2"><button class="chip pri" id="bpw">⏻ Power on</button></div><p class="note" id="bn">Press power to watch the board boot. Each part lights up as it starts.</p>`;
+   const show=i=>{k=i;[...$('#bs').children].forEach((li,j)=>li.classList.toggle('on',j===i));const s=S[i];world.boot=s[2];world.post=s[0];drawPost(s[0]);$('#bn').textContent=s[3]};
+   $('#bs').onclick=e=>{const li=e.target.closest('li');if(li){clearInterval(timer);show(+li.dataset.i)}};
+   $('#bpw').onclick=()=>{clearInterval(timer);world.burst.pw=1.5;show(0);timer=setInterval(()=>{if(G!==gen){clearInterval(timer);return}if(k>=S.length-1){clearInterval(timer);setTimeout(()=>{if(G===gen)world.boot=null},1600);return}show(k+1)},1300)}}},
+ {id:'cpu',name:'CPU',lift:7,hide:['cooler'],info:'Runs your program one instruction at a time, but overlaps them in a pipeline, so a new instruction starts every clock tick on each core.',
+  specs:[['Cores / threads','16 / 24'],['Boost clock','5.2 GHz'],['Cache','L1 80 KB · L2 2 MB · L3 36 MB per core group']],
+  widget(el,G){
+   el.innerHTML=`<canvas id="cc"></canvas><div class="row2"><button class="chip" id="cmis">Branch mispredict</button><span class="note" id="cret"></span></div>${sl('ck','Clock speed',.8,5.8,.1,world.clock)}${sl('cn','Cores in use',1,16,1,world.cores)}${sl('cl','Load',0,100,1,world.load*100)}<p class="big" id="co"></p><p class="note" id="ct"></p>`;
+   const ST=['Fetch','Decode','Execute','Memory','Write'],OPS=['LOAD','ADD','MUL','CMP','JMP','STORE','SUB','LOAD'],cs=['#4aa8ff','#3ddc84','#ffcf4a','#b48cff','#ff6b8a'];
+   let pipe=[null,null,null,null,null],n=0,ret=0,last=performance.now(),acc=0;
+   const draw=()=>{const c=pal(),h=150,[x,w]=prep($('#cc'),h),cw=(w-24)/5;
+    ST.forEach((s,i)=>{x.fillStyle=c.line;x.beginPath();x.roundRect(12+i*cw+3,30,cw-6,70,8);x.fill();x.fillStyle=c.mute;x.textAlign='center';x.fillText(s,12+i*cw+cw/2,20)});
+    pipe.forEach((p,i)=>{if(!p)return;const px=12+i*cw+cw/2;x.fillStyle=p.b?'#3a3d44':cs[p.k%5];x.beginPath();x.roundRect(px-cw/2+8,42,cw-16,46,6);x.fill();x.fillStyle=p.b?c.mute:'#0b0c0f';x.font='700 12px Inter,sans-serif';x.fillText(p.b?'bubble':p.op,px,62);x.font='11px Inter,sans-serif';x.fillText(p.b?'':`#${p.k}`,px,78)});
+    x.fillStyle=c.mute;x.textAlign='left';x.fillText('clock ticks →',12,h-14);
+    for(let i=0;i<5;i++){x.fillStyle=i===0?c.acc:c.line;x.fillRect(100+i*14,h-20,8,8)}};
+   const tick=()=>{if(pipe[4]&&!pipe[4].b)ret++;pipe=[{op:OPS[n%8],k:n++},...pipe.slice(0,4)];draw();$('#cret').textContent=`${ret} retired`};
+   const loop=t=>{if(G!==gen)return;acc+=t-last;last=t;const iv=reduce?1e9:1100/world.clock;if(acc>iv){acc=0;tick()}requestAnimationFrame(loop)};
+   const out=()=>{world.clock=+$('#ck').value;world.cores=+$('#cn').value;world.load=$('#cl').value/100;$('#ckv').textContent=world.clock.toFixed(1)+' GHz';$('#cnv').textContent=world.cores;$('#clv').textContent=$('#cl').value+'%';
+    const ips=world.clock*4*world.cores*Math.max(.02,world.load);$('#co').textContent=`≈ ${ips.toFixed(0)} billion instructions per second`;
+    const t=cpuT();$('#ct').textContent=`${cpuW().toFixed(0)} W · ${t.toFixed(0)} °C${t>=95?', throttling: clocks drop to stay safe':''}. Watch the heat spreader glow when it runs hot.`};
+   $('#cmis').onclick=()=>{pipe=pipe.map((p,i)=>i<3&&p?{b:1}:p);draw()};
+   el.oninput=out;out();draw();requestAnimationFrame(loop)}},
+ {id:'cooler',name:'CPU cooler',lift:9,info:'Heat flows from the chip into a copper base, then four heat pipes boil and condense to carry it up to 46 aluminium fins, where the fan blows it away.',
+  specs:[['Heat pipes','4 × 6 mm copper'],['Fan','120 mm, 400–2,000 rpm'],['Handles','About 250 W']],
+  widget(el){
+   el.innerHTML=`<canvas id="kc"></canvas>${sl('kr','Fan speed',400,2000,10,world.rpm)}${sl('kl','CPU load',0,100,1,world.load*100)}<p class="big" id="ko"></p><div class="row2"><span class="chip">Die</span>→<span class="chip">Copper base</span>→<span class="chip">Heat pipes</span>→<span class="chip">Fins</span>→<span class="chip">Air</span></div>`;
+   const draw=()=>{world.rpm=+$('#kr').value;world.load=$('#kl').value/100;$('#krv').textContent=world.rpm+' rpm';$('#klv').textContent=$('#kl').value+'%';
+    const c=pal(),h=150,[x,w]=prep($('#kc'),h),X=r=>34+(r-400)/1600*(w-44),Y=t=>h-22-(t-25)/80*(h-34),tAt=r=>Math.min(100,26+cpuW()*(.1+75/r));
+    axes(x,w,h,c,'fan rpm →','CPU °C');x.setLineDash([4,4]);x.strokeStyle='#ff5a4a88';x.beginPath();x.moveTo(34,Y(95));x.lineTo(w-8,Y(95));x.stroke();x.setLineDash([]);x.fillStyle='#ff7a6a';x.textAlign='right';x.fillText('throttle 95 °C',w-10,Y(95)-5);
+    x.strokeStyle=c.acc;x.lineWidth=2.5;x.beginPath();for(let r=400;r<=2000;r+=20)r===400?x.moveTo(X(r),Y(tAt(r))):x.lineTo(X(r),Y(tAt(r)));x.stroke();
+    x.fillStyle=c.ink;x.beginPath();x.arc(X(world.rpm),Y(cpuT()),5,0,7);x.fill();
+    $('#ko').textContent=`${cpuT().toFixed(0)} °C at ${cpuW().toFixed(0)} W · noise about ${(18+25*Math.log10(world.rpm/400)).toFixed(0)} dBA`};
+   el.oninput=draw;draw()}},
+ {id:'ram',name:'RAM & the cache',lift:5,hide:['cooler'],info:'RAM holds the data your programs are using. It’s fast, but the CPU’s own caches are faster still. Click a row to send a fetch.',
+  specs:[['Capacity','2 × 32 GB'],['Speed','DDR5-6000, CL30'],['Bandwidth','About 96 GB/s']],
+  widget(el){
+   const L=[['Register',.3],['L1 cache',1],['L2 cache',4],['L3 cache',12],['RAM',80],['NVMe SSD',25000],['Network',5e6]];let human=false;
+   el.innerHTML=`<div id="rl"></div><div class="row2"><button class="chip" id="rh" aria-pressed="false">If 1 ns were 1 second</button></div><p class="note">Each step down is bigger but slower. Caches keep the CPU from waiting on RAM.</p>`;
+   const draw=()=>{$('#rl').innerHTML=bars(L.map(([n,v],i)=>[n,(Math.log10(v)+1)/(Math.log10(5e6)+1)*100,i<4?COL.da:i===4?COL.me:'var(--mute)',human?fmtS(v):fmtNs(v),'click']));
+    [...$('#rl').children].forEach((r,i)=>r.onclick=()=>{world.burst[i>=5?'ssd':'mem']=1.6;r.animate([{background:'var(--line)'},{background:'transparent'}],600)})};
+   $('#rh').onclick=e=>{human=!human;e.currentTarget.setAttribute('aria-pressed',human);draw()};draw()}},
+ {id:'ssd',name:'NVMe SSD',lift:3,hide:['cooler','gpu'],info:'Flash memory that keeps data with the power off. A controller spreads reads across NAND chips in parallel over four PCIe lanes.',
+  specs:[['Capacity','2 TB'],['Read speed','7,000 MB/s'],['Link','PCIe 4.0 ×4']],
+  widget(el,G){
+   const D=[['Hard drive',.16],['SATA SSD',.55],['NVMe Gen4',7],['NVMe Gen5',12]];
+   el.innerHTML=`<div id="sb"></div><div class="row2"><button class="chip pri" id="sgo">Load a 50 GB game</button><span class="note" id="st"></span></div><p class="note">The SSD’s activity light flickers on the model while it loads.</p>`;
+   const draw=s=>{$('#sb').innerHTML=bars(D.map(([n,r])=>{const T=50/r,p=Math.min(1,s/T);return [n,p*100,r>5?COL.pc:'var(--mute)',p>=1?fmtS(T):s?'…':fmtS(T)]}))};
+   $('#sgo').onclick=()=>{const t0=performance.now();const run=()=>{if(G!==gen)return;const s=(performance.now()-t0)/1000*40;world.burst.ssd=s<7?2:0;draw(s);$('#st').textContent=`simulated ${fmtS(Math.min(s,312))}`;if(s<312)requestAnimationFrame(run)};run()};
+   draw(0)}},
+ {id:'chipset',name:'Chipset & PCIe lanes',lift:3,hide:['gpu'],info:'PCIe lanes are pairs of wires that carry data both ways at once. The CPU drives the fast lanes, and the chipset fans out the rest to USB, SATA and network.',
+  specs:[['CPU lanes','16 GPU + 4 SSD + 4 to chipset'],['Chipset lanes','Up to 24, PCIe 4.0'],['Link to CPU','DMI ×8']],
+  widget(el){
+   let gen_=4,ln=16;const per={3:.985,4:1.97,5:3.94};
+   el.innerHTML=`<div class="row2" id="kg">${[3,4,5].map(g=>`<button class="chip" data-g="${g}">PCIe ${g}.0</button>`).join('')}</div><div class="row2" id="kl">${[1,4,8,16].map(l=>`<button class="chip" data-l="${l}">×${l}</button>`).join('')}</div>
+    <p class="big" id="ko"></p><div id="kb"></div><p class="note">How the CPU’s 24 lanes are shared:</p><div class="lanes"><span style="flex:16;background:var(--pc)">GPU ×16</span><span style="flex:4;background:#9ff0c2">SSD ×4</span><span style="flex:4;background:var(--da)">Chipset ×4</span></div>`;
+   const draw=()=>{el.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.g===gen_));el.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===ln));
+    const bw=per[gen_]*ln;$('#ko').textContent=`PCIe ${gen_}.0 ×${ln} = ${bw.toFixed(1)} GB/s each way`;
+    $('#kb').innerHTML=bars([['This link',bw/63*100,COL.pc,`${bw.toFixed(1)} GB/s`],['GPU at 4K',10/63*100,'var(--mute)','~10 GB/s'],['NVMe Gen4',7/63*100,'var(--mute)','7 GB/s'],['2.5 G network',.31/63*100,'var(--mute)','0.3 GB/s']]);world.burst.gpu=1;world.burst.dmi=1};
+   el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.g)gen_=+b.dataset.g;if(b.dataset.l)ln=+b.dataset.l;draw()};draw()}},
+ {id:'gpu',name:'Graphics card',lift:7,info:'Thousands of small cores shade millions of pixels at once. Below 30% load its fans stop completely (zero-RPM mode).',
+  specs:[['Shader cores','10,240'],['Memory','16 GB GDDR6'],['Board power','Up to 355 W']],
+  widget(el,G){
+   el.innerHTML=`<canvas id="gc"></canvas><div class="row2"><button class="chip pri" id="ggo">Render a frame</button><span class="note" id="gt"></span></div>${sl('gl','GPU load',0,100,1,world.gpu*100)}<p class="big" id="go"></p>`;
+   const GW=48,GH=27,N=GW*GH;let cpuN=0,gpuN=0;
+   const shade=(i)=>{const x=i%GW/GW,y=Math.floor(i/GW)/GH,v=Math.sin(x*9+y*4)+Math.sin(Math.hypot(x-.5,y-.5)*18);return `hsl(${(200+v*50)|0} 85% ${(45+v*10)|0}%)`};
+   const draw=()=>{const c=pal(),h=170,[x,w]=prep($('#gc'),h),pw=(w-36)/2,cs=pw/GW,ch=(h-40)/GH;
+    [[cpuN,12,'CPU · 16 cores'],[gpuN,24+pw,'GPU · 10,240 cores']].forEach(([n,ox,t])=>{x.fillStyle=c.line;x.fillRect(ox,26,pw,h-40);for(let i=0;i<n;i++){x.fillStyle=shade(i);x.fillRect(ox+i%GW*cs,26+Math.floor(i/GW)*ch,cs+.5,ch+.5)}x.fillStyle=c.mute;x.textAlign='left';x.fillText(`${t}: ${Math.round(n/N*100)}%`,ox,16)})};
+   const out=()=>{world.gpu=$('#gl').value/100;$('#glv').textContent=$('#gl').value+'%';$('#go').textContent=gpuRPM()?`${gpuW().toFixed(0)} W · fans at ${gpuRPM().toFixed(0)} rpm`:`${gpuW().toFixed(0)} W · fans stopped (zero-RPM mode)`};
+   $('#ggo').onclick=()=>{cpuN=gpuN=0;let steps=0;world.burst.gpu=2;const run=()=>{if(G!==gen)return;steps++;cpuN=Math.min(N,cpuN+16);gpuN=Math.min(N,gpuN+N/3);draw();$('#gt').textContent=`step ${steps}`;if(cpuN<N)requestAnimationFrame(run);else $('#gt').textContent=`GPU: 3 steps · CPU: ${steps} steps`};run()};
+   el.oninput=out;out();draw()}},
+ {id:'net',name:'Network port',lift:3,hide:['psu'],info:'Your data leaves as bits on copper. The network chip wraps it in an Ethernet frame, and the port’s lights blink with traffic.',
+  specs:[['Speed','2.5 Gb/s'],['Connector','RJ45, 8 wires'],['Chip','2.5 G Ethernet PHY']],
+  widget(el){
+   el.innerHTML=`<label class="sl"><span>Message to send</span><input type="text" id="nm" maxlength="60" value="hello, world"></label><div class="frame" id="nf"></div><div class="bits" id="nb"></div><div class="row2"><button class="chip pri" id="ns">Send packet</button></div><p class="big" id="no"></p>`;
+   const draw=()=>{const s=new TextEncoder().encode($('#nm').value),pay=Math.max(46,s.length),seg=[['Preamble',8,'#6b7078'],['To MAC',6,COL.da],['From MAC',6,'#8cc4ff'],['Type',2,'#b9c2cc'],['Your data',pay,COL.pw],['Check',4,'#ff6b8a']],tot=seg.reduce((a,b)=>a+b[1],0);
+    $('#nf').innerHTML=seg.map(([n,b,c])=>`<span style="flex:${b};background:${c}" title="${n}: ${b} bytes">${b>=8?n:''}</span>`).join('');
+    $('#nb').textContent=[...s.slice(0,6)].map(b=>b.toString(2).padStart(8,'0')).join(' ')+(s.length>6?' …':'');
+    $('#no').textContent=`${s.length} bytes of text → ${tot} byte frame → ${tot*8} bits, on the wire for ${(tot*8/2.5).toFixed(0)} ns at 2.5 Gb/s`};
+   $('#nm').oninput=draw;$('#ns').onclick=()=>{world.burst.net=2.2;world.net=2.2};draw()}}
+];
+
+/* ================= viewer core ================= */
+let model,asm,parts=[],focus=-1,hover=-1,fly=null,iso=false,gen=0,mounted=-2,tour=false,tourT=0,idleT=0,down=null,frameN=0;
+const home={pos:new THREE.Vector3(),tgt:new THREE.Vector3(),r:1},view={x:0,y:0},v=new THREE.Vector3();
+const card=$('#card'),hot=$('#hot'),nav=$('#nav');
+
+function setup(){
+  const b=buildPC();asm=b.asm;model=b.model;scene.add(asm);fxRoot.scale.setScalar(.1);fxRoot.position.y=.16;scene.add(fxRoot);makeFlows();
+  asm.updateMatrixWorld(true);
+  asm.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+  parts=PARTS.map(cfg=>{const g=model.getObjectByName(cfg.id),map=new Map(),mats=[];
+    g.traverse(o=>{if(!o.isMesh)return;o.userData.part=cfg.id;const conv=m=>{if(!map.has(m)){const c=m.clone();c.userData.e0=c.emissive.clone();c.userData.ei0=c.emissiveIntensity;map.set(m,c);mats.push(c)}return map.get(m)};
+      o.material=Array.isArray(o.material)?o.material.map(conv):conv(o.material)});
+    const sph=new THREE.Box3().setFromObject(g).getBoundingSphere(new THREE.Sphere());
+    const pieces=[];g.traverse(o=>{if(o.isMesh&&o.raycast!==(()=>{})){const bb=new THREE.Box3().setFromObject(o);pieces.push([bb.getSize(v).length(),bb.getCenter(new THREE.Vector3())])}});
+    const cands=pieces.sort((a,b)=>b[0]-a[0]).slice(0,8).map(x=>x[1]);
+    return {...cfg,g,mats,sph,cands,anchor:cands[0].clone(),op:1,lifted:0}});
+  const all=new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere());
+  home.r=all.radius*.62;home.tgt.copy(all.center).add(new THREE.Vector3(.4,-.25,.1));
+  home.pos.copy(home.tgt).add(new THREE.Vector3(.55,.95,1.25).normalize().multiplyScalar(fitDist(home.r)));
+  camera.position.copy(home.pos);controls.target.copy(home.tgt);limits(-1);buildUI();$('#load').remove();route();
+}
+function fitDist(r){const a=THREE.MathUtils.degToRad(camera.fov/2),hz=Math.atan(Math.tan(a)*camera.aspect);return r/Math.sin(Math.min(a,hz))}
+function limits(i){const r=i<0?home.r:parts[i].sph.radius;controls.minDistance=r*(i<0?.6:1.1);controls.maxDistance=fitDist(r)*2.6}
+function buildUI(){
+  nav.innerHTML=['Overview',...parts.map(p=>p.name)].map((n,i)=>`<button data-i="${i-1}">${n}</button>`).join('');
+  nav.onclick=e=>{const b=e.target.closest('button');if(b){stopTour();go(+b.dataset.i)}};
+  hot.innerHTML=parts.map((p,i)=>`<button class="hs" data-i="${i}" aria-label="${p.name}"><span>${p.name}</span></button>`).join('');
+  hot.onclick=e=>{const b=e.target.closest('.hs');if(b){stopTour();go(+b.dataset.i)}};sync();
+}
+function sync(){
+  nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',+b.dataset.i===focus));
+  document.body.classList.toggle('detail',focus>=0);card.classList.toggle('on',focus>=0);
+  if(focus!==mounted){mounted=focus;gen++;world.boot=null;const w=$('#cw');w.innerHTML='';w.oninput=null;w.onclick=null;
+    if(focus>=0){const p=parts[focus];$('#cname').textContent=p.name;$('#cinfo').textContent=p.info;$('#cspecs').innerHTML=p.specs.map(([k,x])=>`<dt>${k}</dt><dd>${x}</dd>`).join('');card.scrollTop=0;p.widget(w,gen)}}
+}
+function flyTo(pos,tgt){fly={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos,t1:tgt,s:performance.now()};controls.enabled=false}
+function go(i){
+  if(i===focus&&i>=0)return;focus=i;hover=-1;limits(i);
+  if(i<0)flyTo(home.pos.clone(),home.tgt.clone());
+  else{const p=parts[i],c=p.sph.center.clone();c.y+=p.lift*.1;const dir=camera.position.clone().sub(controls.target).normalize();dir.y=Math.max(dir.y,.6);dir.normalize();
+    flyTo(c.clone().addScaledVector(dir,fitDist(Math.max(p.sph.radius,.35))*1.7),c)}
+  idleT=0;sync();
+}
+const step=d=>go(((focus<0?(d>0?-1:0):focus)+d+parts.length)%parts.length);
+function stopTour(){tour=false;$('#tTour').setAttribute('aria-pressed',false)}
+function route(){const i=parts.findIndex(p=>p.id===location.hash.slice(1));if(i>=0)go(i)}
+$('#back').onclick=()=>{stopTour();go(-1)};$('#prev').onclick=()=>{stopTour();step(-1)};$('#next').onclick=()=>{stopTour();step(1)};$('#tHome').onclick=()=>{stopTour();go(-1)};
+const tog=(id,f)=>$(id).onclick=e=>{const b=e.currentTarget,val=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',val);f(val)};
+$('#tRot').setAttribute('aria-pressed',!reduce);tog('#tRot',x=>{controls.autoRotate=x;idleT=0});
+tog('#tIso',x=>iso=x);
+$('#tHQ').setAttribute('aria-pressed',hq);tog('#tHQ',x=>{hq=x});
+tog('#tTour',x=>{tour=x;tourT=0;if(x)go(focus<0?0:focus)});
+$('#tSig').onclick=e=>{world.sig=!world.sig;e.currentTarget.setAttribute('aria-pressed',world.sig);e.currentTarget.textContent=world.sig?'Signals on':'Signals off'};
+card.addEventListener('pointerdown',stopTour);
+addEventListener('keydown',e=>{if(e.key==='Escape'){stopTour();go(-1);return}if(e.target.matches('input'))return;if(e.key==='ArrowRight'){stopTour();step(1)}if(e.key==='ArrowLeft'){stopTour();step(-1)}});
+addEventListener('hashchange',route);
+
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),cv=renderer.domElement;
+function pick(e){const r=cv.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);
+  const h=ray.intersectObject(model,true).find(x=>x.object.visible);return h&&h.object.userData.part?parts.findIndex(p=>p.id===h.object.userData.part):-1}
+cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];controls.autoRotate=false;idleT=0;stopTour()});
+cv.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6&&!fly){const i=pick(e);if(i>=0)go(i)}down=null});
+let mvT=0;cv.addEventListener('pointermove',e=>{if(down||fly||e.pointerType!=='mouse'||!model||performance.now()-mvT<60)return;mvT=performance.now();hover=pick(e);cv.style.cursor=hover>=0?'pointer':''});
+cv.addEventListener('pointerleave',()=>hover=-1);
+
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);composer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+/* ================= frame loop ================= */
+const clock=new THREE.Clock(),ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2,accC=new THREE.Color(ACC),hotC=new THREE.Color('#ff4a1a'),d3=new THREE.Object3D();
+const spin={cool:0,gpu:0,psu:0};
+function frame(){
+  if(PAUSE||(MINI&&(SKIP^=1))){requestAnimationFrame(frame);return}
+  const dt=Math.min(clock.getDelta(),.05),W=innerWidth,H=innerHeight,now=performance.now()/1000;frameN++;
+  const mob=W<=760,tx=focus>=0&&!mob?(card.offsetWidth+20)/2:0,ty=focus>=0&&mob?card.offsetHeight/2:0;
+  view.x+=(tx-view.x)*Math.min(1,dt*6);view.y+=(ty-view.y)*Math.min(1,dt*6);camera.setViewOffset(W,H,view.x,view.y,W,H);
+  if(fly){const k=FLY_MS?Math.min(1,(performance.now()-fly.s)/FLY_MS):1,t=ease(k);camera.position.lerpVectors(fly.p0,fly.p1,t);controls.target.lerpVectors(fly.t0,fly.t1,t);if(k===1){fly=null;controls.enabled=true}}
+  if(!reduce&&$('#tRot').getAttribute('aria-pressed')==='true'&&!down&&!controls.autoRotate&&(idleT+=dt)>4)controls.autoRotate=true;
+  if(tour&&!fly&&(tourT+=dt)>12){tourT=0;step(1)}
+  controls.update();
+  if(model){
+    const md=reduce?0:dt;
+    parts.forEach((p,i)=>{const fp=focus>=0?parts[focus]:null,tgt=!fp||i===focus?1:(iso||fp.hide?.includes(p.id)?0:GHOST);p.op+=(tgt-p.op)*Math.min(1,dt*7);
+      const lt=i===focus?1:0;p.lifted+=(lt-p.lifted)*Math.min(1,dt*(reduce?60:4));p.g.position.y=p.lifted*p.lift;
+      const hl=(i===hover&&focus<0)?.22:world.boot===p.id?.35+.25*Math.sin(now*8):0;
+      p.mats.forEach(m=>{m.opacity=p.op;const tr=p.op<.99;if(m.transparent!==tr&&m.alphaTest===0){m.transparent=tr;m.needsUpdate=true}m.depthWrite=p.op>.5;
+        if(hl){m.emissive.copy(accC);m.emissiveIntensity=hl}else{m.emissive.copy(m.userData.e0);m.emissiveIntensity=m.userData.ei0}});
+      p.g.traverse(o=>{if(o.isMesh){o.visible=o.isInstancedMesh?p.op>.35:p.op>.01;o.castShadow=p.op>.5}})});
+    // fans: spin up / down smoothly
+    spin.cool+=(world.rpm*.012-spin.cool)*Math.min(1,dt*2);spin.gpu+=(gpuRPM()*.012-spin.gpu)*Math.min(1,dt*1.2);spin.psu+=(psuRPM()*.012-spin.psu)*Math.min(1,dt*1.2);
+    R.coolerRotor.rotation.z-=spin.cool*md;R.gpuRotors.forEach((r,i)=>r.rotation.z+=(i%2?-1:1)*spin.gpu*md);R.psuRotor.rotation.z+=spin.psu*md;
+    rgbTex.offset.x=(rgbTex.offset.x+md*.12)%1;
+    // CPU heat glow, LAN + SSD LEDs
+    const t=cpuT(),ih=R.ihs.material[2];if(t>62&&!world.boot){ih.emissive.copy(hotC);ih.emissiveIntensity=(t-62)/38*1.4}
+    world.net=Math.max(0,world.net-dt);R.ledA.material.emissiveIntensity=(world.net>0?Math.random()<.5:Math.random()<.04)?3.5:.15;R.ledL.material.emissiveIntensity=2.6;
+    R.ssdLed.material.emissiveIntensity=world.burst.ssd>0||world.boot==='ssd'?(Math.random()<.5?3:0):0;
+    for(const k in world.burst)world.burst[k]=Math.max(0,world.burst[k]-dt*.8);
+    // signal packets
+    const fid=focus>=0?parts[focus].id:null;
+    FLOWS.forEach(f=>{const on=world.sig&&(!fid||f.parts.includes(fid));f.vis+=((on?1:0)-f.vis)*Math.min(1,dt*6);
+      f.tubeM.opacity=.32*f.vis*(fid?1.4:1);f.dm.opacity=f.vis;f.im.visible=f.vis>.02;fxRoot.visible=true;
+      f.t+=md*f.speed()*.35;let n=0;f.curves.forEach((c,li)=>{for(let k=0;k<f.dots;k++){const u=(f.t+k/f.dots+li*.13)%1;d3.position.copy(c.getPointAt(u));d3.scale.setScalar(.6+.4*Math.sin(u*Math.PI));d3.updateMatrix();f.im.setMatrixAt(n++,d3.matrix)}});f.im.instanceMatrix.needsUpdate=true});
+    if(frameN%3===0)placeHotspots(W,H);else moveHotspots(W,H);
+  }
+  gtao.enabled=hq&&focus<0&&!fly;
+  composer.render();requestAnimationFrame(frame);
+}
+function placeHotspots(W,H){
+  parts.forEach(p=>{p.best=null;if(focus>=0||fly)return;
+    for(const c of [...p.cands].sort((a,b)=>camera.position.distanceTo(a)-camera.position.distanceTo(b))){const d=camera.position.distanceTo(c);ray.set(camera.position,c.clone().sub(camera.position).normalize());
+      const h=ray.intersectObject(model,true).find(x=>x.object.visible);if(!h||h.object.userData.part===p.id||h.distance>d-.01){p.best=c;break}}});
+  moveHotspots(W,H);
+}
+function moveHotspots(W,H){
+  const vis=[],els=hot.children;
+  parts.forEach((p,i)=>{const el=els[i];if(p.best)p.anchor.lerp(p.best,.3);v.copy(p.anchor).project(camera);
+    const ok=!!p.best&&v.z<1&&Math.abs(v.x)<.95&&Math.abs(v.y)<.9;el.classList.toggle('off',!ok);
+    if(ok){el.style.transform=`translate(${(v.x+1)/2*W}px,${(1-v.y)/2*H}px)`;vis.push([camera.position.distanceTo(p.anchor),i])}});
+  const near=vis.sort((a,b)=>a[0]-b[0]).slice(0,2).map(x=>x[1]);
+  parts.forEach((_,i)=>els[i].classList.toggle('lab',near.includes(i)||i===hover));
+}
+
+function HYBRID(d){const B=world.burst;
+  if(d.phase==='propose'||d.phase==='aggregate'||d.phase==='update'){world.load=.9;world.gpu=.55;B.mem=1.5;B.gpu=1}
+  else if(d.phase==='send'||d.phase==='return'){world.load=.4;B.net=2;B.dmi=1}
+  else{world.load=.25;world.gpu=.2}}
+function setMode(m){MINI=m==='mini';document.body.classList.toggle('mini',MINI);if(MINI){stopTour();if(focus>=0)go(-1);controls.autoRotate=!reduce;controls.autoRotateSpeed=1.1}else{controls.autoRotateSpeed=.45;controls.autoRotate=!reduce&&$('#tRot').getAttribute('aria-pressed')==='true'}
+  hq=!MINI&&innerWidth>900&&!reduce;const pr=MINI?1:Math.min(devicePixelRatio,1.5);renderer.setPixelRatio(pr);composer.setPixelRatio(pr);resize()}
+addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin)return;const d=e.data;if(!d||typeof d!=='object')return;
+  if(d.mode)setMode(d.mode);if('pause' in d)PAUSE=!!d.pause;if(d.hybrid)HYBRID(d.hybrid)});
+setup();if(MINI)setMode('mini');frame();
+</script>
+</body>
+</html>

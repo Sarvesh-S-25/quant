@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hybrid QAOA: solving Max-Cut with a classical optimizer and a quantum chip</title>
+<meta name="description" content="A live, visual walkthrough of a hybrid quantum-classical algorithm. A classical optimizer proposes angles (γ, β), a quantum processor runs the QAOA circuit for many shots, and the bitstring counts are averaged classically to update the angles while solving Max-Cut on a graph. Includes explorable 3D models of both machines.">
+<meta name="claude:search" content="Hybrid quantum-classical QAOA walkthrough for Max-Cut: a live loop between a classical optimizer (SPSA or finite-difference gradient) and a quantum processor, with shot histograms, classical aggregation of the expected cut, angle updates, a convergence chart, an energy landscape with the optimizer path, an editable graph, and expandable 3D models of the classical computer and the quantum computer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0b0e;--panel:#121419;--panel2:#171a20;--ink:#eeeff1;--mute:#9a9ea6;--line:#ffffff1a;--acc:#4ad8ff;
+ --cl:#4aa8ff;--qu:#b48cff;--ok:#3ddc84;--warm:#ff8a3d;--gold:#ffd23f;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a{color:var(--acc)}
+.wrap{max-width:1320px;margin:0 auto;padding:0 24px}
+/* ---------- header ---------- */
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;padding:34px 0 20px}
+.eyebrow{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--acc)}
+h1{font:800 clamp(30px,4vw,52px)/1.02 Archivo,sans-serif;margin:0;letter-spacing:-.01em;max-width:18ch}
+.lede{color:var(--mute);margin:12px 0 0;max-width:68ch}
+.runbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:8px}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+#status{width:100%;text-align:right;color:var(--mute);font-size:14px;margin:2px 0 0}
+#status b{color:var(--ink)}
+/* ---------- the loop ---------- */
+.loop{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px) minmax(0,1fr);gap:0;align-items:stretch;margin-top:10px}
+.sys{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .3s,box-shadow .3s;position:relative}
+.sys.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 40px -10px var(--c)}
+#sysC{--c:var(--cl)}#sysQ{--c:var(--qu)}
+.slot{position:relative;height:min(40vh,330px);min-height:240px;cursor:pointer;background:#0a0b0e}
+.stage{position:absolute;inset:0;overflow:hidden;background:#0a0b0e}
+.stage iframe{width:100%;height:100%;border:0;display:block;pointer-events:none}
+.stage.full{z-index:80;border-radius:0}
+.stage.full iframe{pointer-events:auto}
+.stage.anim{transition:left .5s cubic-bezier(.65,0,.35,1),top .5s cubic-bezier(.65,0,.35,1),width .5s cubic-bezier(.65,0,.35,1),height .5s cubic-bezier(.65,0,.35,1)}
+.badge{position:absolute;left:14px;top:12px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:#000a;color:var(--c);border:1px solid var(--c);pointer-events:none}
+.xp{position:absolute;right:12px;bottom:12px;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:#0a0b0ecc;backdrop-filter:blur(8px);font-weight:600;font-size:14px}
+.slot:hover .xp{background:var(--ink);color:var(--bg)}
+.meta{padding:16px 18px 18px;display:grid;gap:6px}
+.meta h2{font:800 24px/1.1 Archivo,sans-serif;margin:0}
+.meta .sub{color:var(--mute);font-size:14px;margin:0}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:14px;margin-top:6px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;text-align:right;font-family:var(--mono);font-size:13px;font-weight:600}
+.wire{position:relative;display:flex;flex-direction:column;justify-content:center;padding:0 6px}
+.wire svg{width:100%;height:100%;position:absolute;inset:0;overflow:visible}
+.wl{position:relative;z-index:1;text-align:center;font-size:13px;margin:0 auto;max-width:240px;background:var(--bg);padding:6px 10px;border-radius:10px}
+.wl b{display:block;font-size:12px;color:var(--mute);font-weight:600}
+.wl code{font-family:var(--mono);font-size:12.5px;color:var(--ink)}
+#wTop{margin-bottom:auto;margin-top:18%}#wBot{margin-top:auto;margin-bottom:18%}
+#wMid{color:var(--mute);font-size:12px;text-align:center;position:relative;z-index:1}
+.steps{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;counter-reset:s}
+.steps li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--mute);transition:.25s;position:relative;overflow:hidden}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;font-size:11px;font-weight:700;margin-right:6px}
+.steps li b{color:var(--ink);font-weight:600}
+.steps li.on{border-color:var(--c);color:var(--ink);background:var(--panel2)}
+.steps li i{position:absolute;left:0;bottom:0;height:3px;background:var(--c);width:0}
+.steps li[data-who=c]{--c:var(--cl)}.steps li[data-who=q]{--c:var(--qu)}.steps li[data-who=w]{--c:var(--gold)}
+/* ---------- panels ---------- */
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;margin:22px 0 10px}
+.pn{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 18px 16px;grid-column:span 4}
+.pn.w6{grid-column:span 6}.pn.w8{grid-column:span 8}.pn.w12{grid-column:span 12}
+.pn h3{font:800 19px/1.15 Archivo,sans-serif;margin:0 0 2px}
+.pn .tag{font-size:12px;font-weight:600;margin:0 0 4px}
+.pn .tag.c{color:var(--cl)}.pn .tag.q{color:var(--qu)}.pn .tag.p{color:var(--gold)}
+.pn p.note{color:var(--mute);font-size:13.5px;margin:6px 0 0}
+canvas.cv{width:100%;display:block;border-radius:12px;background:#0d0f13;margin-top:10px;touch-action:manipulation}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.chip{min-height:36px;padding:0 13px;border-radius:99px;border:1px solid var(--line);background:none;font-size:13px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sl{display:grid;margin-top:8px;font-size:13px;color:var(--mute)}.sl span{display:flex;justify-content:space-between;gap:8px}.sl b{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:0}
+select{background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:38px;padding:0 10px;width:100%}
+.big{font-size:15px;font-weight:600;margin:10px 0 0}
+.math{font-family:var(--mono);font-size:12.5px;line-height:1.75;background:#0d0f13;border-radius:12px;padding:12px 14px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere;color:#c9ccd1}
+.math .hl{color:var(--acc)}.math .up{color:var(--ok)}.math .dn{color:var(--warm)}.math .m{color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.stat{background:#0d0f13;border-radius:12px;padding:10px 12px}
+.stat b{display:block;font:800 22px/1.1 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--mute)}
+.settings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 20px}
+.settings label.sel{display:grid;gap:4px;font-size:13px;color:var(--mute);margin-top:8px}
+#done{display:none;margin-top:12px;padding:12px 14px;border-radius:12px;background:#3ddc8418;border:1px solid #3ddc8455;font-size:14.5px}
+#done.on{display:block}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:8px 0 0}
+.how div{border-top:2px solid var(--c);padding-top:10px;font-size:14px;color:var(--mute)}
+.how b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+footer{color:var(--mute);font-size:13px;padding:26px 0 40px;border-top:1px solid var(--line);margin-top:26px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+/* ---------- expanded view bar ---------- */
+#fullbar{position:fixed;top:14px;left:50%;transform:translate(-50%,-80px);z-index:90;display:flex;gap:6px;align-items:center;background:#15171bee;backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:99px;padding:5px;transition:transform .4s;box-shadow:0 10px 30px #0008}
+#fullbar.on{transform:translate(-50%,0)}
+#fullbar button{min-height:38px;padding:0 14px;border-radius:99px;border:0;background:none;font-weight:600;font-size:14px;white-space:nowrap}
+#fullbar button.pri{background:var(--ink);color:var(--bg)}
+#fbStat{font-size:12.5px;color:var(--mute);padding:0 10px;font-family:var(--mono);white-space:nowrap}
+@media(max-width:1060px){.pn,.pn.w6,.pn.w8{grid-column:span 6}.settings{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+ .wrap{padding:0 14px}.top{grid-template-columns:1fr}.runbar{justify-content:flex-start}#status{text-align:left}
+ .loop{grid-template-columns:1fr}.wire{min-height:150px;padding:8px 0}.wire svg{display:none}
+ #wTop,#wBot{margin:6px auto}
+ .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pn,.pn.w6,.pn.w8{grid-column:span 12}.how{grid-template-columns:1fr}
+ #fullbar{top:auto;bottom:12px;transform:translate(-50%,90px)}#fbStat{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header class="top">
+  <div>
+   <p class="eyebrow">Track 5 · Hybrid quantum-classical computing</p>
+   <h1>QAOA solves Max-Cut, one loop at a time</h1>
+   <p class="lede">Today's noisy quantum chips can only run short circuits. So a classical computer does the steering: it picks two angles, the quantum chip runs the circuit a thousand times, and the counted answers come back to be averaged into a score that tells the optimizer which way to turn the angles next.</p>
+  </div>
+  <div class="runbar">
+   <button class="btn pri" id="bRun">▶ Run the loop</button>
+   <button class="btn" id="bStep">Step</button>
+   <button class="btn" id="bReset">Reset</button>
+   <p id="status" aria-live="polite">Ready · press Run</p>
+  </div>
+ </header>
+
+ <section class="loop" aria-label="Hybrid loop">
+  <article class="sys" id="sysC">
+   <div class="slot" data-sys="c" role="button" tabindex="0" aria-label="Expand the classical computer in 3D">
+    <div class="stage"><iframe title="Classical computer, 3D" src="classical/index.html?mini" loading="eager"></iframe></div>
+    <span class="badge">CPU / GPU</span><span class="xp">Explore in 3D ⤢</span>
+   </div>
+   <div class="meta">
+    <h2>Classical optimizer</h2>
+    <p class="sub" id="cSub">Proposes angles, averages the shots, updates.</p>
+    <dl class="kv"><dt>Iteration</dt><dd id="cIt">0</dd><dt>Angles θ</dt><dd id="cTh">–</dd><dt>Estimated ⟨C⟩</dt><dd id="cE">–</dd><dt>QPU calls</dt><dd id="cCalls">0</dd></dl>
+   </div>
+  </article>
+
+  <div class="wire" aria-hidden="false">
+   <svg id="wsvg" viewBox="0 0 300 400" preserveAspectRatio="none">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9a9ea6"/></marker></defs>
+    <path id="pTop" d="M-6 110 C 90 60, 210 60, 306 110" fill="none" stroke="#ffffff30" stroke-width="2" stroke-dasharray="5 6" marker-end="url(#ar)"/>
+    <path id="pBot" d="M306 290 C 210 340, 90 340, -6 290" fill="none" stroke="#ffffff30" stroke-width="2" stroke-dasharray="5 6" marker-end="url(#ar)"/>
+    <g id="pk"></g>
+   </svg>
+   <p class="wl" id="wTop"><b>① classical → quantum</b><code id="wTh">angles γ, β</code></p>
+   <p id="wMid">one loop = propose · run · count · update</p>
+   <p class="wl" id="wBot"><b>quantum → classical ②</b><code id="wSh">bitstring counts</code></p>
+  </div>
+
+  <article class="sys" id="sysQ">
+   <div class="slot" data-sys="q" role="button" tabindex="0" aria-label="Expand the quantum computer in 3D">
+    <div class="stage"><iframe title="Quantum computer, 3D" src="quantum/index.html?mini" loading="eager"></iframe></div>
+    <span class="badge">QPU · 10 mK</span><span class="xp">Explore in 3D ⤢</span>
+   </div>
+   <div class="meta">
+    <h2>Quantum processor</h2>
+    <p class="sub" id="qSub">Runs the short QAOA circuit, then measures.</p>
+    <dl class="kv"><dt>Qubits</dt><dd id="qN">5</dd><dt>Circuit depth p</dt><dd id="qP">1</dd><dt>Shots per call</dt><dd id="qS">1000</dd><dt>Total shots</dt><dd id="qT">0</dd></dl>
+   </div>
+  </article>
+ </section>
+
+ <ol class="steps" id="steps">
+  <li data-who="c"><b>Propose</b> angles θ<i></i></li>
+  <li data-who="w"><b>Send</b> θ to the QPU<i></i></li>
+  <li data-who="q"><b>Run</b> circuit × N shots<i></i></li>
+  <li data-who="w"><b>Return</b> bitstrings<i></i></li>
+  <li data-who="c"><b>Aggregate</b> ⟨C⟩ from counts<i></i></li>
+  <li data-who="c"><b>Update</b> θ (optimizer)<i></i></li>
+ </ol>
+
+ <section class="grid">
+  <div class="pn">
+   <p class="tag p">The problem</p><h3>Max-Cut on a graph</h3>
+   <canvas class="cv" id="gv" aria-label="Graph editor: click two nodes to add or remove an edge"></canvas>
+   <div class="row" id="presets">
+    <button class="chip" data-p="house">House (5)</button><button class="chip" data-p="ring">Ring (6)</button><button class="chip" data-p="bowtie">Bowtie (5)</button><button class="chip" data-p="k4">Prism (6)</button><button class="chip" data-p="rand">Random</button>
+   </div>
+   <label class="sl"><span>Nodes (qubits)<b id="nNv"></b></span><input type="range" id="nN" min="4" max="8" step="1" value="5"></label>
+   <p class="big" id="gInfo"></p>
+   <p class="note">Colour the nodes blue or white so as many edges as possible join different colours. Click two nodes to add or remove an edge.</p>
+  </div>
+
+  <div class="pn w8">
+   <p class="tag q">On the QPU</p><h3>The parameterised circuit</h3>
+   <canvas class="cv" id="cv"></canvas>
+   <p class="note">H puts every qubit in an equal mix of 0 and 1. Each ZZ(γ) gate adds a phase that depends on whether an edge is cut. RX(β) mixes the answers so good cuts interfere constructively. Measuring gives one bitstring per shot.</p>
+  </div>
+
+  <div class="pn w6">
+   <p class="tag w" style="color:var(--gold)">QPU → classical</p><h3>Shot statistics</h3>
+   <canvas class="cv" id="hv"></canvas>
+   <div class="stats"><div class="stat"><b id="sN">0</b><span>shots this call</span></div><div class="stat"><b id="sE">–</b><span>⟨C⟩ estimate ± error</span></div><div class="stat"><b id="sP">–</b><span>shots that hit a best cut</span></div></div>
+  </div>
+
+  <div class="pn w6">
+   <p class="tag c">On the CPU</p><h3>Aggregate, then update the angles</h3>
+   <div class="math" id="mx">Press Run or Step to start the loop.</div>
+  </div>
+
+  <div class="pn w6">
+   <p class="tag c">Progress</p><h3>Convergence</h3>
+   <canvas class="cv" id="kv"></canvas>
+   <div class="stats"><div class="stat"><b id="rA">–</b><span>approximation ratio ⟨C⟩ / max</span></div><div class="stat"><b id="rB">–</b><span>best cut seen in shots</span></div><div class="stat"><b id="rI">0</b><span>iterations</span></div></div>
+   <div id="done" role="status"></div>
+  </div>
+
+  <div class="pn w6">
+   <p class="tag c">The optimizer's view</p><h3>Score landscape (p = 1)</h3>
+   <canvas class="cv" id="lv" aria-label="Expected cut as a function of gamma and beta. Click to choose the starting angles."></canvas>
+   <p class="note" id="lNote">Brighter means a bigger expected cut. The line is the optimizer's path. Click anywhere to choose where it starts. The optimizer never sees this map: it only feels the slope from noisy shot counts.</p>
+  </div>
+
+  <div class="pn w12">
+   <p class="tag p">Settings</p><h3>Tune the loop</h3>
+   <div class="settings">
+    <label class="sel">Optimizer<select id="oOpt"><option value="spsa">SPSA (2 QPU calls per step)</option><option value="fd">Finite-difference gradient (4p calls)</option></select></label>
+    <label class="sl"><span>Shots per QPU call<b id="oShv"></b></span><input type="range" id="oSh" min="5" max="12" step="1" value="10"></label>
+    <label class="sl"><span>Circuit depth p<b id="oPv"></b></span><input type="range" id="oP" min="1" max="3" step="1" value="1"></label>
+    <label class="sl"><span>Step size<b id="oLrv"></b></span><input type="range" id="oLr" min=".05" max="1.5" step=".05" value=".6"></label>
+    <label class="sl"><span>Readout error (NISQ noise)<b id="oNzv"></b></span><input type="range" id="oNz" min="0" max="15" step=".5" value="2"></label>
+    <label class="sl"><span>Iterations<b id="oItv"></b></span><input type="range" id="oIt" min="10" max="120" step="5" value="40"></label>
+    <label class="sel">Animation<select id="oSp"><option value="1">Watch each step</option><option value="0.3">Fast</option><option value="0">Instant</option></select></label>
+    <label class="sel">Start angles<select id="oInit"><option value="poor">Poor guess (γ 0.4, β 0.25)</option><option value="rand">Random</option><option value="ramp">Linear ramp (good for p &gt; 1)</option></select></label>
+   </div>
+  </div>
+ </section>
+
+ <section aria-label="How the pieces fit">
+  <div class="how">
+   <div style="--c:var(--cl)"><b>Why a classical half?</b>Noise wipes out a NISQ chip's state after a few hundred gates. So the quantum part is kept short (one or two layers), and the slow searching over angles is done on an ordinary CPU or GPU.</div>
+   <div style="--c:var(--qu)"><b>Why so many shots?</b>Each run collapses to one bitstring. Only by repeating it hundreds of times and counting can the classical side estimate the expected cut ⟨C⟩ and see whether an angle change helped.</div>
+   <div style="--c:var(--gold)"><b>What gets sent each way?</b>Down: just 2p numbers (γ₁…γp, β₁…βp) that become microwave and flux pulses. Up: a table of bitstrings and how often each appeared. That tight loop is the whole algorithm.</div>
+  </div>
+ </section>
+
+ <footer>
+  <span>Exact statevector simulation of the QAOA circuit, sampled shot by shot. The 3D models are drawn in code with three.js.</span>
+  <span><a href="classical/">Classical computer in 3D</a> · <a href="quantum/">Quantum computer in 3D</a></span>
+ </footer>
+</div>
+
+<div id="fullbar" role="toolbar" aria-label="3D view">
+ <button class="pri" id="fbBack">← Back to the loop</button>
+ <button id="fbSwap">Switch to quantum ⇄</button>
+ <span id="fbStat"></span>
+</div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const C={ink:'#eeeff1',mute:'#9a9ea6',line:'#ffffff22',acc:'#4ad8ff',cl:'#4aa8ff',qu:'#b48cff',ok:'#3ddc84',warm:'#ff8a3d',gold:'#ffd23f',well:'#0d0f13'};
+
+/* =============================== the problem =============================== */
+const G={n:5,E:[],pos:[]};
+const PRESETS={
+  house:{n:5,E:[[0,1],[1,2],[2,3],[3,4],[4,0],[0,2],[1,3]]},
+  ring:{n:6,E:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]]},
+  bowtie:{n:5,E:[[0,1],[1,2],[2,0],[2,3],[3,4],[4,2]]},
+  k4:{n:6,E:[[0,1],[1,2],[2,0],[3,4],[4,5],[5,3],[0,3],[1,4],[2,5]]},
+};
+let CZ=null,MAXC=0,OPT=[],LAND=null;
+function cutOf(z){let c=0;for(const [i,j] of G.E)if(((z>>i)^(z>>j))&1)c++;return c}
+function analyse(){const N=1<<G.n;CZ=new Int16Array(N);MAXC=0;for(let z=0;z<N;z++){CZ[z]=cutOf(z);if(CZ[z]>MAXC)MAXC=CZ[z]}OPT=[];for(let z=0;z<N;z++)if(CZ[z]===MAXC)OPT.push(z);LAND=null}
+function setGraph(n,E){G.n=n;G.E=E.map(e=>e.slice());analyse();$('#nN').value=n;resetRun();}
+function randomGraph(n){const E=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(Math.random()<.5)E.push([i,j]);
+  for(let i=0;i<n;i++)if(!E.some(e=>e.includes(i)))E.push([i,(i+1)%n]);return E}
+
+/* =============================== the quantum side: exact statevector =============================== */
+// params: g[0..p-1], b[0..p-1].  U = Π_l  e^{-i β_l Σ X} e^{-i γ_l C}  applied to |+>^n
+function probs(g,b){const n=G.n,N=1<<n,re=new Float64Array(N),im=new Float64Array(N),a=1/Math.sqrt(N);re.fill(a);
+  for(let l=0;l<g.length;l++){
+    for(let z=0;z<N;z++){const ph=-g[l]*CZ[z],c=Math.cos(ph),s=Math.sin(ph),r=re[z],i=im[z];re[z]=r*c-i*s;im[z]=r*s+i*c}
+    const c=Math.cos(b[l]),s=Math.sin(b[l]);
+    for(let q=0;q<n;q++){const m=1<<q;for(let z=0;z<N;z++)if(!(z&m)){const w=z|m,ar=re[z],ai=im[z],br=re[w],bi=im[w];re[z]=c*ar+s*bi;im[z]=c*ai-s*br;re[w]=c*br+s*ai;im[w]=c*bi-s*ar}}}
+  const p=new Float64Array(N);for(let z=0;z<N;z++)p[z]=re[z]*re[z]+im[z]*im[z];return p}
+const expC=p=>{let e=0;for(let z=0;z<p.length;z++)e+=p[z]*CZ[z];return e};
+function sample(p,shots,flip){const N=p.length,cdf=new Float64Array(N);let s=0;for(let z=0;z<N;z++){s+=p[z];cdf[z]=s}
+  const counts=new Map();
+  for(let k=0;k<shots;k++){const r=Math.random()*s;let lo=0,hi=N-1;while(lo<hi){const m=(lo+hi)>>1;if(cdf[m]<r)lo=m+1;else hi=m}
+    let z=lo;if(flip>0)for(let q=0;q<G.n;q++)if(Math.random()<flip)z^=1<<q;counts.set(z,(counts.get(z)||0)+1)}
+  return counts}
+function aggregate(counts,shots){let s=0,s2=0;for(const [z,c] of counts){s+=c*CZ[z];s2+=c*CZ[z]*CZ[z]}const m=s/shots,v=Math.max(0,s2/shots-m*m);return {m,se:Math.sqrt(v/shots)}}
+function landscape(){const R=44,L=[];let lo=1e9,hi=-1e9;for(let i=0;i<R;i++){const row=[];for(let j=0;j<R;j++){const e=expC(probs([i/(R-1)*Math.PI],[j/(R-1)*Math.PI/2]));row.push(e);lo=Math.min(lo,e);hi=Math.max(hi,e)}L.push(row)}LAND={R,L,lo,hi}}
+
+/* =============================== run state =============================== */
+const S={running:false,it:0,calls:0,shotsTotal:0,theta:null,hist:[],tasks:[],cur:null,last:null,best:-1,bestZ:0,finished:false,mathTxt:'',startPt:null};
+const cfg=()=>({opt:$('#oOpt').value,shots:2**+$('#oSh').value,p:+$('#oP').value,lr:+$('#oLr').value,noise:+$('#oNz').value/100,iters:+$('#oIt').value,speed:+$('#oSp').value,init:$('#oInit').value});
+function initTheta(p,mode){if(S.startPt&&p===1)return {g:[S.startPt[0]],b:[S.startPt[1]]};
+  if(mode==='rand')return {g:[...Array(p)].map(()=>Math.random()*Math.PI),b:[...Array(p)].map(()=>Math.random()*Math.PI/2)};
+  if(mode==='ramp')return {g:[...Array(p)].map((_,l)=>.75*(l+.5)/p),b:[...Array(p)].map((_,l)=>.6*(1-(l+.5)/p))};
+  return {g:Array(p).fill(.4),b:Array(p).fill(.25)}}
+const flat=t=>[...t.g,...t.b],unflat=(v,p)=>({g:v.slice(0,p),b:v.slice(p)});
+const fmt=(v,d=3)=>v.toFixed(d),fmtTh=t=>`γ=[${t.g.map(v=>fmt(v,2)).join(', ')}] β=[${t.b.map(v=>fmt(v,2)).join(', ')}]`;
+function resetRun(){S.running=false;S.it=0;S.calls=0;S.shotsTotal=0;S.hist=[];S.tasks=[];S.cur=null;S.last=null;S.best=-1;S.bestZ=0;S.finished=false;S.pend=null;
+  const c=cfg();S.theta=initTheta(c.p,c.init);S.p=c.p;S.mathTxt='Press <b>Run</b> or <b>Step</b> to start the loop.';
+  $('#done').className='';$('#done').textContent='';setPhase(-1);ui();drawAll()}
+
+/* ---------- planning one optimizer iteration as a queue of animated tasks ---------- */
+const PH=['propose','send','run','return','aggregate','update'];
+const DUR={propose:380,send:620,run:950,return:620,aggregate:520,update:560};
+function qpuCall(theta,label,store){const c=cfg();
+  S.tasks.push({ph:'propose',fn:()=>{S.callTheta=theta;S.callLabel=label;setMath(`<span class="m">// ${label}</span>\nθ → ${fmtTh(theta)}`)}});
+  S.tasks.push({ph:'send'});
+  S.tasks.push({ph:'run',fn:()=>{const p=probs(theta.g,theta.b);S.callP=p;S.last={counts:sample(p,c.shots,c.noise),shots:c.shots,theta,exact:expC(p)};S.calls++;S.shotsTotal+=c.shots;
+    for(const z of S.last.counts.keys())if(CZ[z]>S.best||(CZ[z]===S.best&&S.last.counts.get(z)>(S.last.counts.get(S.bestZ)||0))){S.best=CZ[z];S.bestZ=z}}});
+  S.tasks.push({ph:'return'});
+  S.tasks.push({ph:'aggregate',fn:()=>{const a=aggregate(S.last.counts,S.last.shots);S.last.agg=a;store(a);
+    const top=[...S.last.counts].sort((x,y)=>y[1]-x[1]).slice(0,3);
+    setMath(`<span class="m">// ${label}: average the cut over ${S.last.shots} shots</span>\n⟨C⟩ = Σ count(z)·C(z) / N\n    = (${top.map(([z,k])=>`${k}·${CZ[z]}`).join(' + ')} + …) / ${S.last.shots}\n    = <span class="hl">${fmt(a.m)} ± ${fmt(a.se)}</span>`)}});
+}
+function planIteration(){const c=cfg(),p=S.p,th=S.theta,v=flat(th),k=S.it,res=[];
+  if(c.opt==='spsa'){const ck=.15/Math.pow(k+1,.101),ak=c.lr/Math.pow(k+1+3,.602)*Math.pow(4,.602)*.5,D=v.map(()=>Math.random()<.5?-1:1);
+    const tp=unflat(v.map((x,i)=>x+ck*D[i]),p),tm=unflat(v.map((x,i)=>x-ck*D[i]),p);
+    qpuCall(tp,'θ + c·Δ',a=>res[0]=a);qpuCall(tm,'θ − c·Δ',a=>res[1]=a);
+    S.tasks.push({ph:'update',fn:()=>{const df=(res[0].m-res[1].m)/G.E.length,gr=D.map(d=>df/(2*ck)*d),nv=v.map((x,i)=>x+ak*gr[i]);
+      finishIter(nv,(res[0].m+res[1].m)/2,(res[0].se+res[1].se)/2,
+      `<span class="m">// SPSA: one random direction Δ, two QPU calls</span>\nΔ = [${D.map(d=>d>0?'+1':'−1').join(', ')}]   c = ${fmt(ck)}\nslope ≈ (f₊ − f₋) / 2c = (${fmt(res[0].m/G.E.length)} − ${fmt(res[1].m/G.E.length)}) / ${fmt(2*ck)}\n`,gr,ak,v)}})}
+  else{const h=.1;v.forEach((x,i)=>{const a=v.slice(),b=v.slice();a[i]+=h;b[i]-=h;const nm=(i<p?'γ':'β')+'₁₂₃'[i%p];qpuCall(unflat(a,p),`${nm} + h`,r=>res[2*i]=r);qpuCall(unflat(b,p),`${nm} − h`,r=>res[2*i+1]=r)});
+    S.tasks.push({ph:'update',fn:()=>{const gr=v.map((_,i)=>(res[2*i].m-res[2*i+1].m)/G.E.length/(2*h)),ak=c.lr*.6,nv=v.map((x,i)=>x+ak*gr[i]);
+      const est=res.reduce((s,r)=>s+r.m,0)/res.length,se=res.reduce((s,r)=>s+r.se,0)/res.length;
+      finishIter(nv,est,se,`<span class="m">// finite differences: ${2*v.length} QPU calls, one pair per angle</span>\n∂f/∂θᵢ ≈ (f(θᵢ+h) − f(θᵢ−h)) / 2h,  h = ${h}\n`,gr,ak,v)}})}
+}
+function finishIter(nv,est,se,head,gr,ak,v){const p=S.p;nv=nv.map((x,i)=>i<p?Math.max(0,Math.min(Math.PI,x)):Math.max(0,Math.min(Math.PI/2,x)));
+  const old=unflat(v,p);S.theta=unflat(nv,p);S.it++;const exact=expC(probs(S.theta.g,S.theta.b));S.hist.push({est,se,exact,theta:S.theta});
+  const names=[...Array(p)].map((_,l)=>'γ'+'₁₂₃'[l]).concat([...Array(p)].map((_,l)=>'β'+'₁₂₃'[l]));
+  setMath(head+`step  θ ← θ + a·slope,  a = ${fmt(ak)}\n`+names.map((nm,i)=>{const d=nv[i]-v[i];return `${nm}: ${fmt(v[i])} → <span class="${d>=0?'up':'dn'}">${fmt(nv[i])} ${d>=0?'▲':'▼'}</span>`}).join('\n')+`\n<span class="m">// exact ⟨C⟩ at new θ (hidden from the optimizer): ${fmt(exact)}</span>`);
+  if(S.it>=cfg().iters)planFinal()}
+function planFinal(){const c=cfg(),shots=4096;
+  S.tasks.push({ph:'propose',fn:()=>setMath(`<span class="m">// final readout: run the tuned circuit ${shots} times</span>\nθ* = ${fmtTh(S.theta)}`)});
+  S.tasks.push({ph:'send'});
+  S.tasks.push({ph:'run',fn:()=>{const p=probs(S.theta.g,S.theta.b);S.last={counts:sample(p,shots,c.noise),shots,theta:S.theta,exact:expC(p)};S.calls++;S.shotsTotal+=shots;
+    for(const z of S.last.counts.keys())if(CZ[z]>S.best){S.best=CZ[z];S.bestZ=z}}});
+  S.tasks.push({ph:'return'});
+  S.tasks.push({ph:'aggregate',fn:()=>{const a=aggregate(S.last.counts,shots);S.last.agg=a;const top=[...S.last.counts].sort((x,y)=>y[1]-x[1])[0];
+    const hitOpt=[...S.last.counts].filter(([z])=>CZ[z]===MAXC).reduce((s,[,k])=>s+k,0);S.finished=true;S.running=false;
+    const zs=top[0].toString(2).padStart(G.n,'0'),isOpt=CZ[top[0]]===MAXC;S.bestZ=isOpt?top[0]:S.bestZ;
+    setMath(`<span class="m">// final readout over ${shots} shots</span>\n⟨C⟩ = <span class="hl">${fmt(a.m)}</span> of max ${MAXC}  (ratio ${fmt(a.m/MAXC)})\nmost frequent answer: ${zs} → cuts ${CZ[top[0]]}\nP(best cut) = ${(hitOpt/shots*100).toFixed(1)}%  vs  ${(OPT.length/(1<<G.n)*100).toFixed(1)}% by random guessing`);
+    $('#done').className='on';$('#done').innerHTML=`<b>${isOpt?'Solved.':'Close.'}</b> The most common answer, <code>${zs}</code>, cuts ${CZ[top[0]]} of ${G.E.length} edges${isOpt?' — the maximum possible':` (best possible is ${MAXC}; the best shot seen cut ${S.best})`}. ${(hitOpt/shots*100).toFixed(0)}% of final shots landed on an optimal cut, against ${(OPT.length/(1<<G.n)*100).toFixed(0)}% for random guessing.`;
+    $('#bRun').textContent='▶ Run again';}});
+}
+
+/* ---------- task runner ---------- */
+let phaseT0=0;
+function nextTask(silent){if(!S.tasks.length){if(S.finished)return null;if(S.it>=cfg().iters){return null}planIteration()}const t=S.tasks.shift();t.fn&&t.fn();if(!silent)setPhase(PH.indexOf(t.ph),t);return t}
+function setPhase(i,t){$$('#steps li').forEach((li,k)=>{li.classList.toggle('on',k===i);li.querySelector('i').style.width=k===i?'0%':'0'});
+  $('#sysC').classList.toggle('on',i===0||i===4||i===5);$('#sysQ').classList.toggle('on',i===2);
+  if(i>=0){post({hybrid:{phase:PH[i],n:G.n,E:G.E,g:(S.callTheta||S.theta).g,b:(S.callTheta||S.theta).b}})}
+  ui();if(i===2||i===4||i===5)drawAll()}
+function setMath(h){S.mathTxt=h;$('#mx').innerHTML=h}
+function tick(now){
+  const sp=cfg().speed;
+  if(S.running||S.stepping){
+    if(sp===0||reduce){let n=0;const t0=performance.now();while((S.running||S.stepping)&&performance.now()-t0<12&&n<400){const t=nextTask(true);n++;if(!t){S.running=false;break}if(S.stepping&&t.ph==='update'){S.stepping=false}}S.cur=null;setPhase(-1);drawAll();packets(null,0);if(n)post({hybrid:{phase:'run',n:G.n,E:G.E,g:S.theta.g,b:S.theta.b}})}
+    else{if(!S.cur){S.cur=nextTask();phaseT0=now;if(!S.cur){S.running=false;S.stepping=false;setPhase(-1)}}
+      if(S.cur){const d=DUR[S.cur.ph]*sp*(cfg().opt==='fd'?Math.max(.35,1/S.p):1),k=Math.min(1,(now-phaseT0)/d);
+        const li=$$('#steps li')[PH.indexOf(S.cur.ph)];if(li)li.querySelector('i').style.width=(k*100)+'%';
+        packets(S.cur.ph,k);if(S.cur.ph==='run')drawCircuit(k);
+        if(k>=1){const was=S.cur.ph;S.cur=null;if(S.stepping&&was==='update'){S.stepping=false;setPhase(-1);packets(null,0)}}}}
+  }
+  if(!S.running&&!S.stepping){$('#bRun').disabled=false}
+  requestAnimationFrame(tick)}
+
+/* ---------- loop wire packets ---------- */
+const pk=$('#pk'),pTop=$('#pTop'),pBot=$('#pBot');
+pk.innerHTML=[...Array(5)].map(()=>'<circle r="5"/>').join('');
+function packets(ph,k){const cs=pk.children,path=ph==='send'?pTop:ph==='return'?pBot:null,col=ph==='send'?C.cl:C.ok;
+  [...cs].forEach((c,i)=>{if(!path){c.setAttribute('opacity',0);return}const u=Math.max(0,Math.min(1,k*1.25-i*.06)),L=path.getTotalLength(),p=path.getPointAtLength(u*L);
+    c.setAttribute('cx',p.x);c.setAttribute('cy',p.y);c.setAttribute('fill',col);c.setAttribute('opacity',u>0&&u<1?1-i*.15:0)})}
+
+/* =============================== drawing =============================== */
+function prep(c,h){const d=Math.min(devicePixelRatio||1,2),w=c.clientWidth||400;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}c.style.height=h+'px';const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);x.font='12px Inter,sans-serif';x.textBaseline='middle';return [x,w]}
+const bits=z=>z.toString(2).padStart(G.n,'0');
+function showZ(){if(S.last){const top=[...S.last.counts].sort((a,b)=>b[1]-a[1])[0];if(top)return top[0]}return S.best>=0?S.bestZ:OPT[0]}
+function nodePos(i,w,h){const a=i/G.n*Math.PI*2-Math.PI/2,r=Math.min(w,h)*.36;return [w/2+Math.cos(a)*r,h/2+8+Math.sin(a)*r]}
+let sel=-1;
+function drawGraph(){const c=$('#gv'),h=250,[x,w]=prep(c,h),z=S.it||S.last?showZ():null;
+  for(const [i,j] of G.E){const [a,b]=nodePos(i,w,h),[p,q]=nodePos(j,w,h),cut=z!=null&&(((z>>i)^(z>>j))&1);x.strokeStyle=cut?C.warm:'#ffffff40';x.lineWidth=cut?4:2;x.setLineDash(cut||z==null?[]:[6,6]);x.beginPath();x.moveTo(a,b);x.lineTo(p,q);x.stroke()}x.setLineDash([]);
+  for(let i=0;i<G.n;i++){const [a,b]=nodePos(i,w,h),one=z!=null&&(z>>i)&1;x.fillStyle=z==null?'#2a2e36':one?C.cl:'#e6edf3';x.beginPath();x.arc(a,b,17,0,7);x.fill();
+    if(i===sel){x.strokeStyle=C.acc;x.lineWidth=3;x.beginPath();x.arc(a,b,22,0,7);x.stroke()}x.fillStyle=z==null||one?'#fff':'#0d1117';x.font='700 12px Inter';x.textAlign='center';x.fillText('q'+i,a,b+1)}
+  x.font='12px Inter';x.textAlign='left';x.fillStyle=C.mute;x.fillText(z==null?'Run the loop to see a cut':`showing ${bits(z)} · cuts ${CZ[z]} of ${G.E.length}`,10,14);
+  $('#gInfo').textContent=`${G.n} nodes · ${G.E.length} edges · best possible cut ${MAXC} (${OPT.length} of ${1<<G.n} colourings)`;$('#nNv').textContent=G.n}
+function drawCircuit(k=-1){const c=$('#cv'),n=G.n,p=S.p,rowH=Math.min(28,180/n),h=n*rowH+44,[x,w]=prep(c,h),th=S.callTheta||S.theta;
+  // greedy-pack edges into layers of disjoint pairs
+  const layers=[];for(const e of G.E){let L=layers.find(l=>!l.some(f=>f.includes(e[0])||f.includes(e[1])));if(!L){L=[];layers.push(L)}L.push(e)}
+  const cols=1+p*(layers.length+1)+1,x0=42,cw=(w-x0-14)/cols,Y=q=>22+q*rowH+rowH/2;
+  for(let q=0;q<n;q++){x.strokeStyle='#ffffff30';x.lineWidth=1.5;x.beginPath();x.moveTo(x0-6,Y(q));x.lineTo(w-10,Y(q));x.stroke();x.fillStyle=C.mute;x.textAlign='right';x.fillText('q'+q,x0-12,Y(q))}
+  const gate=(ci,q,lab,col)=>{const cx=x0+ci*cw+cw/2,s=Math.min(cw*.8,rowH*.82);x.fillStyle=col;x.fillRect(cx-s/2,Y(q)-s/2,s,s);x.fillStyle='#0a0b0e';x.textAlign='center';x.font=`700 ${Math.min(11,s*.42)}px Inter`;x.fillText(lab,cx,Y(q)+.5);x.font='12px Inter'};
+  let ci=0;for(let q=0;q<n;q++)gate(ci,q,'H',C.ink);ci++;
+  for(let l=0;l<p;l++){x.fillStyle=C.mute;x.textAlign='center';x.fillText(`layer ${l+1}: γ=${fmt(th.g[l],2)}  β=${fmt(th.b[l],2)}`,x0+(ci+(layers.length+1)/2)*cw,10);
+    for(const L of layers){for(const [a,b] of L){const cx=x0+ci*cw+cw/2;x.strokeStyle=C.qu;x.lineWidth=3;x.beginPath();x.moveTo(cx,Y(a));x.lineTo(cx,Y(b));x.stroke();[a,b].forEach(q=>{x.fillStyle=C.qu;x.beginPath();x.arc(cx,Y(q),Math.min(7,rowH*.28),0,7);x.fill()})}ci++}
+    for(let q=0;q<n;q++)gate(ci,q,'RX',C.warm);ci++}
+  for(let q=0;q<n;q++){const cx=x0+ci*cw+cw/2,s=Math.min(cw*.8,rowH*.82);x.strokeStyle=C.ok;x.lineWidth=1.5;x.strokeRect(cx-s/2,Y(q)-s/2,s,s);x.beginPath();x.arc(cx,Y(q)+s*.2,s*.3,Math.PI,0);x.moveTo(cx,Y(q)+s*.2);x.lineTo(cx+s*.25,Y(q)-s*.3);x.stroke()}
+  if(k>=0){const px=x0+k*(w-x0-14);x.fillStyle='#4ad8ff22';x.fillRect(x0,18,px-x0,n*rowH+6);x.strokeStyle=C.acc;x.lineWidth=2;x.beginPath();x.moveTo(px,16);x.lineTo(px,n*rowH+26);x.stroke()}
+  x.fillStyle=C.mute;x.textAlign='left';x.fillText(`H   ·   ZZ(γ) on every edge   ·   RX(2β) mixer   ·   measure`,x0,h-10)}
+function drawHist(){const c=$('#hv'),h=230,[x,w]=prep(c,h);
+  if(!S.last){x.fillStyle=C.mute;x.textAlign='center';x.fillText('No shots yet',w/2,h/2);$('#sN').textContent='0';$('#sE').textContent='–';$('#sP').textContent='–';return}
+  const all=[...S.last.counts].sort((a,b)=>b[1]-a[1]),top=all.slice(0,14),mx=top[0][1],bw=(w-20)/top.length;
+  top.forEach(([z,k],i)=>{const bh=k/mx*(h-70),bx=10+i*bw;const r=CZ[z]/MAXC;x.fillStyle=CZ[z]===MAXC?C.ok:`hsl(212 ${30+r*60}% ${30+r*30}%)`;x.fillRect(bx+2,h-46-bh,bw-4,bh);
+    x.fillStyle=C.ink;x.textAlign='center';x.font='600 11px Inter';x.fillText(k,bx+bw/2,h-54-bh);x.save();x.translate(bx+bw/2,h-24);x.font=`500 ${Math.min(11,bw*.36)}px JetBrains Mono,monospace`;x.fillStyle=C.mute;x.fillText(bits(z),0,0);x.fillStyle=CZ[z]===MAXC?C.ok:C.mute;x.fillText('cut '+CZ[z],0,14);x.restore()});
+  x.fillStyle=C.mute;x.textAlign='left';x.font='12px Inter';x.fillText(`${all.length} different answers seen · top ${top.length} shown · green = best possible cut`,10,12);
+  const hit=all.filter(([z])=>CZ[z]===MAXC).reduce((s,[,k])=>s+k,0);$('#sN').textContent=S.last.shots;
+  $('#sE').textContent=S.last.agg?`${fmt(S.last.agg.m,2)}±${fmt(S.last.agg.se,2)}`:'…';$('#sP').textContent=(hit/S.last.shots*100).toFixed(0)+'%'}
+function drawConv(){const c=$('#kv'),h=220,[x,w]=prep(c,h),n=cfg().iters,x0=36,X=i=>x0+i/Math.max(1,n)*(w-x0-12),Y=v=>h-24-v/MAXC*(h-40);
+  x.strokeStyle=C.line;x.beginPath();x.moveTo(x0,10);x.lineTo(x0,h-24);x.lineTo(w-8,h-24);x.stroke();
+  const hl=(v,col,lab)=>{x.setLineDash([5,5]);x.strokeStyle=col;x.beginPath();x.moveTo(x0,Y(v));x.lineTo(w-8,Y(v));x.stroke();x.setLineDash([]);x.fillStyle=col;x.textAlign='right';x.fillText(lab,w-10,Y(v)-8)};
+  hl(MAXC,C.ok,`best possible ${MAXC}`);hl(G.E.length/2,C.mute,`random guessing ${G.E.length/2}`);
+  x.fillStyle=C.mute;x.textAlign='left';x.fillText('⟨C⟩',4,14);x.textAlign='right';x.fillText('iteration →',w-10,h-8);
+  if(S.hist.length){x.strokeStyle=C.acc;x.lineWidth=2.5;x.beginPath();S.hist.forEach((r,i)=>{i?x.lineTo(X(i+1),Y(r.exact)):x.moveTo(X(i+1),Y(r.exact))});x.stroke();
+    S.hist.forEach((r,i)=>{x.strokeStyle='#ffd23f88';x.lineWidth=1;x.beginPath();x.moveTo(X(i+1),Y(r.est-r.se));x.lineTo(X(i+1),Y(r.est+r.se));x.stroke();x.fillStyle=C.gold;x.beginPath();x.arc(X(i+1),Y(r.est),2.6,0,7);x.fill()});
+    x.textAlign='left';x.fillStyle=C.gold;x.fillText('● estimated from shots',x0+8,h-38);x.fillStyle=C.acc;x.fillText('— exact (hidden from optimizer)',x0+150,h-38)}
+  const last=S.hist[S.hist.length-1];$('#rA').textContent=last?fmt(last.exact/MAXC,3):'–';$('#rB').textContent=S.best>=0?`${S.best} / ${MAXC}`:'–';$('#rI').textContent=S.it}
+function drawLand(){const c=$('#lv'),h=240,[x,w]=prep(c,h);if(!LAND)landscape();const {R,L,lo,hi}=LAND,x0=34,cw=(w-x0-10)/R,ch=(h-34)/R;
+  for(let i=0;i<R;i++)for(let j=0;j<R;j++){const v=(L[i][j]-lo)/(hi-lo||1);x.fillStyle=`hsl(${235-v*45} ${45+v*45}% ${8+v*52}%)`;x.fillRect(x0+i*cw,h-24-(j+1)*ch,cw+.6,ch+.6)}
+  const P=(g,b)=>[x0+g/Math.PI*(w-x0-10),h-24-b/(Math.PI/2)*(h-34)];
+  x.fillStyle=C.mute;x.textAlign='right';x.fillText('γ →  π',w-10,h-10);x.textAlign='left';x.fillText('0',x0,h-10);x.save();x.translate(12,(h-24)/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText('β → π/2',0,0);x.restore();
+  if(S.p===1){const pts=[S.hist.length?null:null];const tr=[initTheta(1,cfg().init)].concat(S.hist.map(r=>r.theta));
+    if(S.hist.length){x.strokeStyle='#ffffffcc';x.lineWidth=2;x.beginPath();tr.forEach((t,i)=>{const [a,b]=P(t.g[0],t.b[0]);i?x.lineTo(a,b):x.moveTo(a,b)});x.stroke()}
+    const [a,b]=P(S.theta.g[0],S.theta.b[0]);x.fillStyle=C.warm;x.strokeStyle='#000';x.lineWidth=2;x.beginPath();x.arc(a,b,6,0,7);x.fill();x.stroke();
+    if(S.callTheta&&S.cur){const [c1,c2]=P(S.callTheta.g[0],S.callTheta.b[0]);x.strokeStyle=C.acc;x.beginPath();x.arc(c1,c2,5,0,7);x.stroke()}
+    $('#lNote').textContent='Brighter means a bigger expected cut. The white line is the optimizer’s path and the orange dot is where it is now. Click to choose the starting angles. The optimizer never sees this map: it only feels the slope through noisy shot counts.'}
+  else $('#lNote').textContent=`This map is for depth p = 1. At p = ${S.p} the optimizer searches ${2*S.p} angles at once, so it can’t be drawn as one picture. Watch the convergence chart instead.`}
+function drawAll(){drawGraph();drawCircuit();drawHist();drawConv();drawLand();ui()}
+function ui(){const c=cfg();$('#cIt').textContent=S.it+' / '+c.iters;$('#cTh').textContent=S.theta?fmtTh(S.theta):'–';$('#cCalls').textContent=S.calls;
+  const last=S.hist[S.hist.length-1];$('#cE').textContent=last?`${fmt(last.est,2)} ± ${fmt(last.se,2)}`:'–';
+  $('#qN').textContent=G.n;$('#qP').textContent=S.p;$('#qS').textContent=c.shots;$('#qT').textContent=S.shotsTotal.toLocaleString();
+  $('#wTh').textContent=S.callTheta||S.theta?fmtTh(S.callTheta||S.theta):'angles γ, β';
+  $('#wSh').textContent=S.last?`${S.last.shots} shots · top ${bits([...S.last.counts].sort((a,b)=>b[1]-a[1])[0][0])}`:'bitstring counts';
+  $('#cSub').textContent=c.opt==='spsa'?'SPSA: nudges all angles along one random direction, using 2 QPU calls per step.':`Finite-difference gradient: ${4*S.p} QPU calls per step.`;
+  $('#oShv').textContent=c.shots;$('#oPv').textContent=c.p;$('#oLrv').textContent=c.lr.toFixed(2);$('#oNzv').textContent=c.noise?(c.noise*100).toFixed(1)+'% per bit':'off';$('#oItv').textContent=c.iters;
+  const st=S.finished?`<b>Done</b> · ${S.it} iterations · ${S.calls} QPU calls · ${S.shotsTotal.toLocaleString()} shots`:S.running?`<b>Running</b> · iteration ${S.it+1} of ${c.iters}${S.cur?' · '+S.cur.ph:''}`:S.it?`<b>Paused</b> · iteration ${S.it} of ${c.iters}`:'Ready · press Run';
+  $('#status').innerHTML=st;$('#fbStat').textContent=`iter ${S.it}/${c.iters} · ⟨C⟩ ${last?fmt(last.exact,2):'–'} / ${MAXC}`;
+  $('#bRun').textContent=S.running?'❚❚ Pause':S.finished?'▶ Run again':S.it?'▶ Resume':'▶ Run the loop'}
+
+/* =============================== controls =============================== */
+$('#bRun').onclick=()=>{if(S.finished)resetRun();S.running=!S.running;S.stepping=false;ui()};
+$('#bStep').onclick=()=>{if(S.finished)resetRun();S.running=false;S.stepping=true;if(S.cur&&S.cur.ph==='update')S.cur=null};
+$('#bReset').onclick=()=>{S.startPt=null;resetRun()};
+$('#presets').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;S.startPt=null;const k=b.dataset.p;if(k==='rand'){const n=+$('#nN').value;setGraph(n,randomGraph(n))}else setGraph(PRESETS[k].n,PRESETS[k].E)};
+$('#nN').oninput=e=>{const n=+e.target.value;setGraph(n,randomGraph(n))};
+['#oOpt','#oSh','#oP','#oLr','#oNz','#oIt','#oSp','#oInit'].forEach(id=>$(id).addEventListener('input',e=>{if(['#oP','#oInit','#oOpt'].includes(id)){if(id!=='#oInit'||true)S.startPt=id==='#oInit'?null:S.startPt;resetRun()}else{ui();drawAll()}}));
+$('#gv').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  for(let i=0;i<G.n;i++){const [a,b]=nodePos(i,r.width,250);if(Math.hypot(mx-a,my-b)<22){if(sel<0)sel=i;else{if(sel!==i){const k=G.E.findIndex(([p,q])=>(p===sel&&q===i)||(p===i&&q===sel));if(k>=0)G.E.splice(k,1);else G.E.push([Math.min(sel,i),Math.max(sel,i)]);sel=-1;setGraph(G.n,G.E);return}sel=-1}drawGraph();return}}sel=-1;drawGraph()});
+$('#lv').addEventListener('click',e=>{if(S.p!==1)return;const r=e.currentTarget.getBoundingClientRect(),w=r.width,h=240,mx=e.clientX-r.left,my=e.clientY-r.top;
+  const g=(mx-34)/(w-44)*Math.PI,b=(h-24-my)/(h-34)*Math.PI/2;if(g<0||g>Math.PI||b<0||b>Math.PI/2)return;S.startPt=[g,b];resetRun()});
+addEventListener('resize',()=>drawAll());
+
+/* =============================== the 3D machines: mini → expanded =============================== */
+const frames={c:$('#sysC iframe'),q:$('#sysQ iframe')};let open=null;
+function post(msg,which){for(const k of which?[which]:['c','q']){try{frames[k].contentWindow.postMessage(msg,location.origin)}catch(e){}}}
+function expand(k){if(open===k)return;if(open){collapse(()=>expand(k));return}
+  const slot=$(`.slot[data-sys=${k}]`),st=slot.querySelector('.stage'),r=slot.getBoundingClientRect();open=k;
+  Object.assign(st.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});st.classList.add('full');
+  st.offsetWidth;st.classList.add('anim');Object.assign(st.style,{left:'0px',top:'0px',width:'100vw',height:'100dvh'});
+  document.body.style.overflow='hidden';post({mode:'full'},k);post({pause:true},k==='c'?'q':'c');
+  $('#fullbar').classList.add('on');$('#fbSwap').textContent=k==='c'?'Switch to the quantum computer ⇄':'Switch to the classical computer ⇄';
+  setTimeout(()=>{st.classList.remove('anim');frames[k].focus()},reduce?0:520)}
+function collapse(then){if(!open)return;const k=open,slot=$(`.slot[data-sys=${k}]`),st=slot.querySelector('.stage'),r=slot.getBoundingClientRect();
+  post({mode:'mini'},k);st.classList.add('anim');Object.assign(st.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});$('#fullbar').classList.remove('on');
+  setTimeout(()=>{st.classList.remove('anim','full');st.removeAttribute('style');document.body.style.overflow='';post({pause:false});open=null;slot.focus({preventScroll:true});then&&then()},reduce?0:520)}
+$$('.slot').forEach(s=>{s.onclick=()=>expand(s.dataset.sys);s.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();expand(s.dataset.sys)}}});
+$('#fbBack').onclick=()=>collapse();$('#fbSwap').onclick=()=>expand(open==='c'?'q':'c');
+addEventListener('keydown',e=>{if(e.key==='Escape'&&open)collapse()});
+// pause the mini 3D scenes while they are scrolled out of view
+new IntersectionObserver(es=>{if(open)return;es.forEach(en=>{const k=en.target.dataset.sys;post({pause:!en.isIntersecting},k)})},{threshold:.05}).observe($('.slot[data-sys=c]'));
+new IntersectionObserver(es=>{if(open)return;es.forEach(en=>{const k=en.target.dataset.sys;post({pause:!en.isIntersecting},k)})},{threshold:.05}).observe($('.slot[data-sys=q]'));
+
+/* =============================== start =============================== */
+setGraph(5,PRESETS.house.E);requestAnimationFrame(tick);
+</script>
+</body>
+</html>
