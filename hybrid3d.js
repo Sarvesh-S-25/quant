@@ -150,7 +150,7 @@ function pin(el,p,show=true){if(!show){el.style.opacity=0;return}pv.copy(p).proj
   el.style.opacity=1;el.style.transform=`translate(-50%,-50%) translate(${(pv.x+1)/2*w}px,${(1-pv.y)/2*h}px)`}
 
 /* ---------------- camera that follows the step ---------------- */
-const VIEWS={over:[V(0,3.5,9.6),V(0,1.55,0)],c:[V(-1.7,2.6,5.3),V(-2.6,1.6,0)],q:[V(1.7,2.4,5.3),V(2.7,1.45,0)],g:[V(0,2.2,5.0),V(0,1.6,0)]};
+const VIEWS={over:[V(0,3.1,8.3),V(0,1.65,0)],c:[V(-1.5,2.75,5.9),V(-2.45,1.85,0)],q:[V(1.5,2.75,5.9),V(2.5,1.85,0)],g:[V(0,2.3,5.2),V(0,1.55,0)]};
 const PV={propose:'c',send:'over',run:'q',return:'over',aggregate:'c',update:'g'};
 cam.position.copy(VIEWS.over[0]);ctl.target.copy(VIEWS.over[1]);
 let follow=true,userT=-1e9;const fb=document.getElementById('hFollow');

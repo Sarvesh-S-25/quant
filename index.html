@@ -113,7 +113,8 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 40px;border-top:1px solid
 .sec-h h2{font:800 clamp(24px,2.6vw,34px)/1.08 Archivo,sans-serif;margin:0}
 .sec-h .eyebrow{margin:0 0 4px}.sec-h .note{color:var(--mute);margin:0;font-size:14px;max-width:52ch}
 .hywrap{display:grid;grid-template-columns:minmax(0,1fr) 350px;background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
-#hy3d{position:relative;height:min(66vh,600px);min-height:440px;background:#0b0d11}
+#hy3d{position:relative;min-height:max(480px,min(66vh,620px));background:#0b0d11}
+#hy3d canvas{position:absolute;inset:0}
 #hy3d canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
 #hyLabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .hl3{position:absolute;left:0;top:0;white-space:nowrap;font:600 12.5px var(--mono);padding:4px 9px;border-radius:8px;background:#05070bcc;border:1px solid #ffffff2a;color:var(--ink);opacity:0;transition:opacity .2s}
